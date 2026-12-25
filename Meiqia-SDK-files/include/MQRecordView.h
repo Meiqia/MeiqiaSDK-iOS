@@ -1,0 +1,1 @@
+../MQChatViewController/Views/MQRecordView/MQRecordView.h

@@ -1,0 +1,1 @@
+../MQChatViewController/MessageModels/MQCardMessage.h

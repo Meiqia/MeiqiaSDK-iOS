@@ -115,7 +115,6 @@
     itemButton.titleLabel.font = [UIFont systemFontOfSize:14.0];
     itemButton.tag = 1000 + idx;
     itemButton.contentHorizontalAlignment = UIControlContentHorizontalAlignmentLeft;
-    itemButton.contentEdgeInsets = UIEdgeInsetsMake(0, 0, 0, 0);
     itemButton.titleLabel.lineBreakMode = NSLineBreakByTruncatingTail;
     [itemButton addTarget:self action:@selector(itemButtonOnClick:) forControlEvents:UIControlEventTouchUpInside];
     [self addSubview:itemButton];

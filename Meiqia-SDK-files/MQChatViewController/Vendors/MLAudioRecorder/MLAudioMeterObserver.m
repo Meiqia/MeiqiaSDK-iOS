@@ -61,12 +61,13 @@ return; \
     //重置timer
     [self.timer invalidate];
     self.timer = [NSTimer
-                  scheduledTimerWithTimeInterval:refreshInterval
+                  timerWithTimeInterval:refreshInterval
                   target:self
                   selector:@selector(refresh)
                   userInfo:nil
                   repeats:YES
                   ];
+    [[NSRunLoop mainRunLoop] addTimer:self.timer forMode:NSRunLoopCommonModes];
 }
 
 - (AudioQueueRef)audioQueue
@@ -88,6 +89,7 @@ return; \
     
     //根据新的音频队列重新初始化_levelMeterStates的内存块
     if (audioQueue==NULL){
+        _audioQueue = NULL;
         return;
     }
     
@@ -115,12 +117,13 @@ return; \
     
     //重新设置timer
     self.timer = [NSTimer
-                  scheduledTimerWithTimeInterval:self.refreshInterval
+                  timerWithTimeInterval:self.refreshInterval
                   target:self
                   selector:@selector(refresh)
                   userInfo:nil
                   repeats:YES
                   ];
+    [[NSRunLoop mainRunLoop] addTimer:self.timer forMode:NSRunLoopCommonModes];
 }
 
 - (void)refresh

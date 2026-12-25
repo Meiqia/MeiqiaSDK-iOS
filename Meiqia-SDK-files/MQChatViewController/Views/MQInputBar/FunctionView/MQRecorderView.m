@@ -11,6 +11,7 @@
 #import "MQChatAudioRecorder.h"
 #import "MQToast.h"
 #import "MQBundleUtil.h"
+#import "MQChatViewConfig.h"
 
 
 @interface MQRecorderView() //<MQChatAudioRecorderDelegate>
@@ -29,6 +30,14 @@
     UILongPressGestureRecognizer *longGesture;
     CGPoint point;
     CGFloat recordTime;
+    NSTimer *countdownTimer;
+    BOOL isRecording;
+}
+
+- (void)dealloc
+{
+    [countdownTimer invalidate];
+    countdownTimer = nil;
 }
 
 - (instancetype)initWithFrame:(CGRect)frame
@@ -80,25 +89,83 @@
 - (void)layoutSubviews {
     [super layoutSubviews];
     
-    volumeLayer.position = CGPointMake(self.center.x, volumeLayer.position.y);
+    volumeLayer.position = recordButton.center;
+}
+
+- (NSTimeInterval)maxRecordDuration {
+    NSTimeInterval maxDuration = [MQChatViewConfig sharedConfig].maxVoiceDuration;
+    return maxDuration > 0 ? maxDuration : 60.0;
+}
+
+- (void)startCountdownTimer {
+    [self stopCountdownTimer];
+    __weak typeof(self) weakSelf = self;
+    countdownTimer = [NSTimer timerWithTimeInterval:0.1 repeats:YES block:^(NSTimer * _Nonnull timer) {
+        [weakSelf updateCountdownAndCheckTimeout];
+    }];
+    [[NSRunLoop mainRunLoop] addTimer:countdownTimer forMode:NSRunLoopCommonModes];
+}
+
+- (void)stopCountdownTimer {
+    if (countdownTimer) {
+        [countdownTimer invalidate];
+        countdownTimer = nil;
+    }
+}
+
+- (void)updateCountdownAndCheckTimeout {
+    if (!isRecording || recordTime <= 0) {
+        return;
+    }
+    NSTimeInterval maxDuration = [self maxRecordDuration];
+    CGFloat time = [self getRecordTime];
+    if (time >= maxDuration) {
+        BOOL shouldCancel = (point.y < 50);
+        [self reUI];
+        if (shouldCancel) {
+            if ([self.delegate respondsToSelector:@selector(recordCanceld)]) {
+                [self.delegate recordCanceld];
+            }
+        } else {
+            if ([self.delegate respondsToSelector:@selector(recordEnd)]) {
+                [self.delegate recordEnd];
+            }
+        }
+        return;
+    }
+    
+    NSTimeInterval countdownStart = MAX(0.0, maxDuration - 10.0);
+    if (time >= countdownStart) {
+        long remaining = MAX(0L, (long)ceil(maxDuration - time));
+        if (point.y < 50) {
+            self.tipLabel.text = [NSString stringWithFormat:[MQBundleUtil localizedStringForKey:@"mq_record_count_down"], remaining];
+        } else {
+            self.tipLabel.text = [NSString stringWithFormat:[MQBundleUtil localizedStringForKey:@"mq_record_will_send"], remaining];
+        }
+    } else {
+        if (point.y < 50) {
+            self.tipLabel.text = [MQBundleUtil localizedStringForKey:@"record_cancel_realse"];
+        } else {
+            self.tipLabel.text = [MQBundleUtil localizedStringForKey:@"record_cancel_swipe"];
+        }
+    }
 }
 
 - (void)changeVolumeLayerDiameter:(CGFloat)dia_ {
-    
-    CGFloat dia = dia_ > 1 ? dia_ : recordButton.frame.size.width + 8 * sqrt(dia_ * 100);
+    CGFloat dia;
+    if (!isRecording && dia_ <= 1) {
+        dia = recordButton.frame.size.width;
+    } else {
+        dia = dia_ > 1 ? dia_ : recordButton.frame.size.width + 8 * sqrt(MAX(0.0, dia_) * 100);
+    }
     
     CGRect frame = CGRectMake(recordButton.center.x - dia/2, recordButton.center.y - dia/2, dia, dia);
     volumeLayer.frame = frame;
     volumeLayer.cornerRadius = dia/2;
     volumeLayer.backgroundColor = recordButton.backgroundColor.CGColor;
     
-    CGFloat time = [self getRecordTime];
-    if (time >= 50) {
-        if (point.y < 50) {
-            self.tipLabel.text = [NSString stringWithFormat:[MQBundleUtil localizedStringForKey:@"mq_record_count_down"], (long)(60 - time)];
-        }else{
-            self.tipLabel.text = [NSString stringWithFormat:[MQBundleUtil localizedStringForKey:@"mq_record_will_send"], (long)(60 - time)];
-        }
+    if (isRecording) {
+        [self updateCountdownAndCheckTimeout];
     }
 }
 
@@ -110,58 +177,71 @@
     }
 }
 
+- (void)syncRecordStartTime {
+    if (isRecording) {
+        recordTime = CFAbsoluteTimeGetCurrent();
+    }
+}
+
 - (void)panGestureRecognizerAction:(UIGestureRecognizer*)sender {
     point = [sender locationInView:self];
-    if(sender.state == UIGestureRecognizerStateBegan) {
+    if (sender.state == UIGestureRecognizerStateBegan) {
+        isRecording = YES;
         recordTime = CFAbsoluteTimeGetCurrent();
+        self.tipLabel.text = [MQBundleUtil localizedStringForKey:@"record_cancel_swipe"];
+        [self startCountdownTimer];
         
         if ([self.delegate respondsToSelector:@selector(recordStarted)]) {
             [self.delegate recordStarted];
         }
-        self.tipLabel.text = [MQBundleUtil localizedStringForKey:@"record_cancel_swipe"];
     } else if (sender.state == UIGestureRecognizerStateEnded || sender.state == UIGestureRecognizerStateCancelled) {
-        if (point.y < 50) {
+        if (!isRecording) {
+            return;
+        }
+        CGFloat elapsed = [self getRecordTime];
+        BOOL shouldCancel = (point.y < 50);
+        [self reUI];
+        if (shouldCancel) {
             if ([self.delegate respondsToSelector:@selector(recordCanceld)]) {
                 [self.delegate recordCanceld];
             }
-        }else{
+        } else {
             //录音时间需要大于1秒
-            if ([self getRecordTime] < 1) {
+            if (elapsed < 1) {
                 [MQToast showToast:[MQBundleUtil localizedStringForKey:@"recode_time_too_short"] duration:0.2 window:self.window];
                 if ([self.delegate respondsToSelector:@selector(recordCanceld)]) {
                     [self.delegate recordCanceld];
                 }
-            }else{
+            } else {
                 if ([self.delegate respondsToSelector:@selector(recordEnd)]) {
                     [self.delegate recordEnd];
                 }
             }
-            
         }
-        [self reUI];
-    } else if(sender.state == UIGestureRecognizerStateChanged) {
-            if (point.y < 50) {
-                if ([self getRecordTime] < 50) {
-                    self.tipLabel.text = [MQBundleUtil localizedStringForKey:@"record_cancel_realse"];
-                }
-                micImageView.image = [MQAssetUtil imageFromBundleWithName:@"exit_recording"];
-                recordButton.backgroundColor = [UIColor colorWithRed: 150/255.0 green: 159/255.0 blue: 170/255.0 alpha: 1];
-            }else{
-                if ([self getRecordTime] < 50) {
-                    self.tipLabel.text = [MQBundleUtil localizedStringForKey:@"record_cancel_swipe"];
-                }
-                micImageView.image = [MQAssetUtil imageFromBundleWithName:@"rectangle9Copy5"];
-                recordButton.backgroundColor = [UIColor colorWithRed: 23/255.0 green: 199/255.0 blue: 209/255.0 alpha: 1];
-            }
+    } else if (sender.state == UIGestureRecognizerStateChanged) {
+        if (!isRecording) {
+            return;
+        }
+        if (point.y < 50) {
+            micImageView.image = [MQAssetUtil imageFromBundleWithName:@"exit_recording"];
+            recordButton.backgroundColor = [UIColor colorWithRed: 150/255.0 green: 159/255.0 blue: 170/255.0 alpha: 1];
+        } else {
+            micImageView.image = [MQAssetUtil imageFromBundleWithName:@"rectangle9Copy5"];
+            recordButton.backgroundColor = [UIColor colorWithRed: 23/255.0 green: 199/255.0 blue: 209/255.0 alpha: 1];
+        }
+        volumeLayer.backgroundColor = recordButton.backgroundColor.CGColor;
+        [self updateCountdownAndCheckTimeout];
     }
 }
 
 - (void)reUI {
+    isRecording = NO;
+    [self stopCountdownTimer];
     recordTime = -1;
-    [self changeVolumeLayerDiameter:recordButton.frame.size.width];
-    self.tipLabel.text = [MQBundleUtil localizedStringForKey:@"mq_audio_status_normal"];
     micImageView.image = [MQAssetUtil imageFromBundleWithName:@"rectangle9Copy5"];
     recordButton.backgroundColor = [UIColor colorWithRed: 23/255.0 green: 199/255.0 blue: 209/255.0 alpha: 1];
+    [self changeVolumeLayerDiameter:recordButton.frame.size.width];
+    self.tipLabel.text = [MQBundleUtil localizedStringForKey:@"mq_audio_status_normal"];
 }
 
 @end

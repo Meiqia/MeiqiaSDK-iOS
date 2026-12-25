@@ -8,11 +8,11 @@
 
 #import <UIKit/UIKit.h>
 #import "MQInputContentView.h"
-#import "MEIQIA_HPGrowingTextView.h"
+#import "MQGrowingTextView.h"
 
-@interface MQTabInputContentView : MQInputContentView <UITextFieldDelegate>
+@interface MQTabInputContentView : MQInputContentView <MQGrowingTextViewDelegate>
 
-@property (strong, nonatomic) MEIQIA_HPGrowingTextView *textField;
+@property (strong, nonatomic) MQGrowingTextView *textField;
 
 - (instancetype)initWithFrame:(CGRect)frame;
 

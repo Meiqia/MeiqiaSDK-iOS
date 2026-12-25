@@ -12,25 +12,22 @@
 #import "MQBotHighMenuCellModel.h"
 #import "MQChatViewConfig.h"
 #import <UIKit/UIKit.h>
-#import "MQTTTAttributedLabel.h"
+#import "MQAttributedLabel.h"
 #import "MQBundleUtil.h"
 
-static const NSInteger kMQBotMenuCellSelectedUrlActionSheetTag = 2000;
-static const NSInteger kMQBotMenuCellSelectedNumberActionSheetTag = 2001;
-static const NSInteger kMQBotMenuCellSelectedEmailActionSheetTag = 2002;
-
-@interface MQBotHighMenuCell()<MQTTTAttributedLabelDelegate, UIActionSheetDelegate>
+@interface MQBotHighMenuCell()<MQAttributedLabelDelegate>
 
 @property (nonatomic, strong) UIImageView *bubbleImageView;
 @property (nonatomic, strong) UIImageView *avatarImageView;
 
 @property (nonatomic, strong) UILabel *menuTitleLabel;
 
-@property (nonatomic, strong) MQTTTAttributedLabel *contentLabel;
+@property (nonatomic, strong) MQAttributedLabel *contentLabel;
 
 @property (nonatomic, strong) UIView *menuBackView;
 
 @property (nonatomic, strong) MQPageView *pageView;
+@property (nonatomic, copy) NSString *messageId;
 
 @end
 
@@ -47,7 +44,7 @@ static const NSInteger kMQBotMenuCellSelectedEmailActionSheetTag = 2002;
         self.bubbleImageView.userInteractionEnabled = YES;
         [self.contentView addSubview:self.bubbleImageView];
         
-        self.contentLabel = [[MQTTTAttributedLabel alloc] initWithFrame:CGRectMake(0, 0, 100, 20)];
+        self.contentLabel = [[MQAttributedLabel alloc] initWithFrame:CGRectMake(0, 0, 100, 20)];
         self.contentLabel.delegate = self;
         self.contentLabel.enabledTextCheckingTypes = NSTextCheckingTypeLink;
         self.contentLabel.numberOfLines = 0;
@@ -79,6 +76,7 @@ static const NSInteger kMQBotMenuCellSelectedEmailActionSheetTag = 2002;
         return ;
     }
     MQBotHighMenuCellModel *cellModel = (MQBotHighMenuCellModel *)model;
+    self.messageId = [cellModel getCellMessageId];
 
     //刷新头像
     if (cellModel.avatarImage) {
@@ -99,7 +97,7 @@ static const NSInteger kMQBotMenuCellSelectedEmailActionSheetTag = 2002;
     
     self.menuBackView.frame = cellModel.menuBackFrame;
     
-    self.contentLabel.text = cellModel.cellText;
+    self.contentLabel.attributedText = cellModel.cellText;
     self.contentLabel.frame = cellModel.textLabelFrame;
     
     if (!self.pageView) {
@@ -116,9 +114,9 @@ static const NSInteger kMQBotMenuCellSelectedEmailActionSheetTag = 2002;
     
 //    self.pageView = cellModel.pageView;
 }
-#pragma MQTTTAttributedLabelDelegate 点击事件
+#pragma mark - MQAttributedLabelDelegate 点击事件
 
-- (void)attributedLabel:(MQTTTAttributedLabel *)label didSelectLinkWithPhoneNumber:(NSString *)phoneNumber {
+- (void)attributedLabel:(MQAttributedLabel *)label didSelectLinkWithPhoneNumber:(NSString *)phoneNumber {
     [MQWindowUtil presentActionSheetWithTitle:phoneNumber actionTitles:@[[NSString stringWithFormat:@"%@%@", [MQBundleUtil localizedStringForKey:@"make_call_to"], phoneNumber], [NSString stringWithFormat:@"%@%@", [MQBundleUtil localizedStringForKey:@"send_message_to"], phoneNumber], [MQBundleUtil localizedStringForKey:@"save_text"]] cancelTitle:[MQBundleUtil localizedStringForKey:@"alert_view_cancel"] sourceView:label handler:^(NSInteger index) {
         if (index == 0) {
             [[UIApplication sharedApplication] openURL:[NSURL URLWithString:[NSString stringWithFormat:@"tel://%@", phoneNumber]] options:@{} completionHandler:nil];
@@ -130,7 +128,10 @@ static const NSInteger kMQBotMenuCellSelectedEmailActionSheetTag = 2002;
     }];
 }
 
-- (void)attributedLabel:(MQTTTAttributedLabel *)label didSelectLinkWithURL:(NSURL *)url {
+- (void)attributedLabel:(MQAttributedLabel *)label didSelectLinkWithURL:(NSURL *)url {
+    if ([[MQChatViewConfig sharedConfig] interceptTextLinkTapWithURL:url messageId:self.messageId]) {
+        return;
+    }
     NSString *urlString = url.absoluteString;
     [MQWindowUtil presentActionSheetWithTitle:urlString actionTitles:@[[MQBundleUtil localizedStringForKey:@"open_url_by_safari"], [MQBundleUtil localizedStringForKey:@"save_text"]] cancelTitle:[MQBundleUtil localizedStringForKey:@"alert_view_cancel"] sourceView:label handler:^(NSInteger index) {
         if (index == 0) {
@@ -142,7 +143,7 @@ static const NSInteger kMQBotMenuCellSelectedEmailActionSheetTag = 2002;
     }];
 }
 
-- (void)attributedLabel:(MQTTTAttributedLabel *)label didSelectLinkWithTransitInformation:(NSDictionary *)components {
+- (void)attributedLabel:(MQAttributedLabel *)label didSelectLinkWithTransitInformation:(NSDictionary *)components {
     if (!components[@"email"]) {
         return ;
     }
@@ -154,66 +155,6 @@ static const NSInteger kMQBotMenuCellSelectedEmailActionSheetTag = 2002;
             [UIPasteboard generalPasteboard].string = email;
         }
     }];
-}
-
-#pragma mark - UIActionSheetDelegate
-- (void)actionSheet:(UIActionSheet *)actionSheet clickedButtonAtIndex:(NSInteger)buttonIndex{
-    if (buttonIndex == actionSheet.cancelButtonIndex) {
-        return;
-    }
-    [[NSNotificationCenter defaultCenter] postNotificationName:MQChatViewKeyboardResignFirstResponderNotification object:nil];
-    switch (actionSheet.tag) {
-        case kMQBotMenuCellSelectedNumberActionSheetTag: {
-            switch (buttonIndex) {
-                case 0:
-                    [[UIApplication sharedApplication] openURL:[NSURL URLWithString:[NSString stringWithFormat:@"tel://%@", actionSheet.title]]];
-                    break;
-                case 1:
-                    [[UIApplication sharedApplication] openURL:[NSURL URLWithString:[NSString stringWithFormat:@"sms://%@", actionSheet.title]]];
-                    break;
-                case 2:
-                    [UIPasteboard generalPasteboard].string = actionSheet.title;
-                    break;
-                default:
-                    break;
-            }
-            break;
-        }
-        case kMQBotMenuCellSelectedUrlActionSheetTag: {
-            switch (buttonIndex) {
-                case 0: {
-                    if ([actionSheet.title rangeOfString:@"://"].location == NSNotFound) {
-                        [[UIApplication sharedApplication] openURL:[NSURL URLWithString:[NSString stringWithFormat:@"http://%@", actionSheet.title]]];
-                    } else {
-                        [[UIApplication sharedApplication] openURL:[NSURL URLWithString:actionSheet.title] options:@{} completionHandler:nil];
-                    }
-                    break;
-                }
-                case 1:
-                    [UIPasteboard generalPasteboard].string = actionSheet.title;
-                    break;
-                default:
-                    break;
-            }
-            break;
-        }
-        case kMQBotMenuCellSelectedEmailActionSheetTag: {
-            switch (buttonIndex) {
-                case 0: {
-                    [[UIApplication sharedApplication] openURL:[NSURL URLWithString:[NSString stringWithFormat:@"mailto://%@", actionSheet.title]]];
-                    break;
-                }
-                case 1:
-                    [UIPasteboard generalPasteboard].string = actionSheet.title;
-                    break;
-                default:
-                    break;
-            }
-            break;
-        }
-        default:
-            break;
-    }
 }
 
 @end

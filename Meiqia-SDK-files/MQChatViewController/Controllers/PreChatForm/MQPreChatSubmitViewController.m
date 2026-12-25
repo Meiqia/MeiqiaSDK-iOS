@@ -283,7 +283,8 @@ static UIBarButtonItem *rightBarButtonItemCache = nil;
 
 - (void)showLoadingIndicator {
     [self.view endEditing:true];
-    UIActivityIndicatorView *indicator = [[UIActivityIndicatorView alloc]initWithActivityIndicatorStyle:(UIActivityIndicatorViewStyleGray)];
+    UIActivityIndicatorView *indicator = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleMedium];
+    indicator.color = [UIColor grayColor];
     rightBarButtonItemCache = self.navigationItem.rightBarButtonItem;
     self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc]initWithCustomView:indicator];
     [indicator startAnimating];

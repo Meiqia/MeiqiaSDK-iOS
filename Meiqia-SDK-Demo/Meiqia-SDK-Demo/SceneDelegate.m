@@ -1,9 +1,12 @@
 //
 //  SceneDelegate.m
-//  Meiqia-SDK-Demo
+//  MQEcoboostSDK-test
+//
+//  Created by Codex on 2026/7/8.
 //
 
 #import "SceneDelegate.h"
+#import "ViewController.h"
 #import <MeiQiaSDK/MQManager.h>
 
 @implementation SceneDelegate
@@ -14,8 +17,7 @@
     }
 
     UIWindow *window = [[UIWindow alloc] initWithWindowScene:(UIWindowScene *)scene];
-    UIStoryboard *storyboard = [UIStoryboard storyboardWithName:@"Main" bundle:nil];
-    window.rootViewController = [storyboard instantiateInitialViewController];
+    window.rootViewController = [[UINavigationController alloc] initWithRootViewController:[[ViewController alloc] init]];
     [window makeKeyAndVisible];
     self.window = window;
 }

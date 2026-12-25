@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Scheme
-   LastUpgradeVersion = "0930"
+   LastUpgradeVersion = "2720"
    version = "1.3">
    <BuildAction
       parallelizeBuildables = "YES"
@@ -14,23 +14,9 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "CCE9D1051C1812F6004E862E"
+               BlueprintIdentifier = "CC8726FB1BF2E12800573E0D"
                BuildableName = "Meiqia-SDK-Demo.app"
                BlueprintName = "Meiqia-SDK-Demo"
-               ReferencedContainer = "container:Meiqia-SDK-Demo.xcodeproj">
-            </BuildableReference>
-         </BuildActionEntry>
-         <BuildActionEntry
-            buildForTesting = "NO"
-            buildForRunning = "NO"
-            buildForProfiling = "NO"
-            buildForArchiving = "NO"
-            buildForAnalyzing = "NO">
-            <BuildableReference
-               BuildableIdentifier = "primary"
-               BlueprintIdentifier = "CCE9D1291C1812F6004E862E"
-               BuildableName = "Meiqia-SDK-DemoUITests.xctest"
-               BlueprintName = "Meiqia-SDK-DemoUITests"
                ReferencedContainer = "container:Meiqia-SDK-Demo.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
@@ -41,23 +27,24 @@
       selectedDebuggerIdentifier = "Xcode.DebuggerFoundation.Debugger.LLDB"
       selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB"
       shouldUseLaunchSchemeArgsEnv = "YES">
-      <MacroExpansion>
-         <BuildableReference
-            BuildableIdentifier = "primary"
-            BlueprintIdentifier = "CCE9D1051C1812F6004E862E"
-            BuildableName = "Meiqia-SDK-Demo.app"
-            BlueprintName = "Meiqia-SDK-Demo"
-            ReferencedContainer = "container:Meiqia-SDK-Demo.xcodeproj">
-         </BuildableReference>
-      </MacroExpansion>
       <Testables>
          <TestableReference
             skipped = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "CCE9D11E1C1812F6004E862E"
+               BlueprintIdentifier = "CC8727141BF2E12800573E0D"
                BuildableName = "Meiqia-SDK-DemoTests.xctest"
                BlueprintName = "Meiqia-SDK-DemoTests"
+               ReferencedContainer = "container:Meiqia-SDK-Demo.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "CC87271F1BF2E12800573E0D"
+               BuildableName = "Meiqia-SDK-DemoUITests.xctest"
+               BlueprintName = "Meiqia-SDK-DemoUITests"
                ReferencedContainer = "container:Meiqia-SDK-Demo.xcodeproj">
             </BuildableReference>
          </TestableReference>
@@ -67,7 +54,7 @@
       buildConfiguration = "Debug"
       selectedDebuggerIdentifier = "Xcode.DebuggerFoundation.Debugger.LLDB"
       selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB"
-      enableAddressSanitizer = "NO"
+      disableMainThreadChecker = "YES"
       launchStyle = "0"
       useCustomWorkingDirectory = "NO"
       ignoresPersistentStateOnLaunch = "NO"
@@ -78,26 +65,12 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "CCE9D1051C1812F6004E862E"
+            BlueprintIdentifier = "CC8726FB1BF2E12800573E0D"
             BuildableName = "Meiqia-SDK-Demo.app"
             BlueprintName = "Meiqia-SDK-Demo"
             ReferencedContainer = "container:Meiqia-SDK-Demo.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
-      <EnvironmentVariables>
-         <EnvironmentVariable
-            key = "OS_ACTIVITY_MODE"
-            value = "disable"
-            isEnabled = "NO">
-         </EnvironmentVariable>
-      </EnvironmentVariables>
-      <AdditionalOptions>
-         <AdditionalOption
-            key = "NSZombieEnabled"
-            value = "YES"
-            isEnabled = "YES">
-         </AdditionalOption>
-      </AdditionalOptions>
    </LaunchAction>
    <ProfileAction
       buildConfiguration = "Release"
@@ -109,7 +82,7 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "CCE9D1051C1812F6004E862E"
+            BlueprintIdentifier = "CC8726FB1BF2E12800573E0D"
             BuildableName = "Meiqia-SDK-Demo.app"
             BlueprintName = "Meiqia-SDK-Demo"
             ReferencedContainer = "container:Meiqia-SDK-Demo.xcodeproj">
@@ -117,7 +90,7 @@
       </BuildableProductRunnable>
    </ProfileAction>
    <AnalyzeAction
-      buildConfiguration = "Debug">
+      buildConfiguration = "Release">
    </AnalyzeAction>
    <ArchiveAction
       buildConfiguration = "Release"

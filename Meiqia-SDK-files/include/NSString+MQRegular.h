@@ -1,0 +1,1 @@
+../MQChatViewController/Categories/NSString+MQRegular.h

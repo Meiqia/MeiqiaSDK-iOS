@@ -1,0 +1,1 @@
+../MQChatViewController/Vendors/MQNamespacedDependencies.h

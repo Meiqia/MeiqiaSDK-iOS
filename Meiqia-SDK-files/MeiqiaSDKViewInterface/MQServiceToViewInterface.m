@@ -493,6 +493,22 @@
     [MQManager didStartChat];
 }
 
++ (void)willLeaveChat {
+    [MQManager willLeaveChat];
+}
+
++ (void)willLeaveChatWithShouldCleanUnread:(BOOL)shouldCleanUnread {
+    [MQManager willLeaveChatWithShouldCleanUnread:shouldCleanUnread];
+}
+
++ (void)cancelLeaveChat {
+    [MQManager cancelLeaveChat];
+}
+
++ (void)cancelLeaveChatWithShouldCleanUnread:(BOOL)shouldCleanUnread {
+    [MQManager cancelLeaveChatWithShouldCleanUnread:shouldCleanUnread];
+}
+
 + (void)completeChat {
     [MQManager didEndChat];
 }

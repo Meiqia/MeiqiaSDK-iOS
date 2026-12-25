@@ -1,0 +1,1 @@
+../MQMessageForm/Config/Styles/PreDefined/MQMessageFormViewStyleDark.h

@@ -7,8 +7,6 @@
 //
 
 #import "MQRecordView.h"
-#import "MEIQIA_FBLCDFontView.h"
-#import "MQNamespacedDependencies.h"
 #import "MQImageUtil.h"
 #import "MQChatFileUtil.h"
 #import "MQToast.h"
@@ -19,8 +17,8 @@
 
 static CGFloat const kMQRecordViewDiameter = 150.0;
 static CGFloat const kMQVolumeViewTopMargin = 16.0;
-//最大时长的误差修正，这里主要是解决最大时长的文件读出的时长与配置最大市场不准确的问题；这里写的不好，请开发者指正；
-static NSInteger const kMQMaxRecordVoiceDurationDeviation = 2;
+// 底层编码安全兜底余量（主界面在达到 maxVoiceDuration 时主动结束）
+static NSTimeInterval const kMQMaxRecordVoiceDurationBackstop = 0.5;
 
 @interface MQRecordView()<MQChatAudioRecorderDelegate>
 
@@ -32,15 +30,16 @@ static NSInteger const kMQMaxRecordVoiceDurationDeviation = 2;
     UIView* recordView;
     UIImageView* volumeView;
     UILabel* tipLabel;
-    FBLCDFontView *LCDView;
+    UILabel* countdownLabel;
     
     UIImage* blurImage;
     BOOL isVisible;
     
     CGFloat recordTime; //录音时长
+    CFAbsoluteTime recordStartTime;
     NSTimer *recordTimer;
     MQChatAudioRecorder *audioRecorder;
-    NSInteger maxVoiceDuration;
+    NSTimeInterval maxVoiceDuration;
 }
 
 -(instancetype)initWithFrame:(CGRect)frame maxRecordDuration:(NSTimeInterval)duration
@@ -68,11 +67,29 @@ static NSInteger const kMQMaxRecordVoiceDurationDeviation = 2;
         [self addSubview:recordView];
         [recordView addSubview:volumeView];
         [recordView addSubview:tipLabel];
+
+        countdownLabel = [[UILabel alloc] init];
+        countdownLabel.textColor = [UIColor whiteColor];
+        countdownLabel.backgroundColor = [UIColor clearColor];
+        countdownLabel.font = [UIFont monospacedDigitSystemFontOfSize:60 weight:UIFontWeightSemibold];
+        countdownLabel.textAlignment = NSTextAlignmentCenter;
+        countdownLabel.layer.shadowColor = [UIColor whiteColor].CGColor;
+        countdownLabel.layer.shadowRadius = 6.0;
+        countdownLabel.layer.shadowOpacity = 0.8;
+        countdownLabel.layer.shadowOffset = CGSizeZero;
+        countdownLabel.hidden = YES;
+        [recordView addSubview:countdownLabel];
         
-        audioRecorder = [[MQChatAudioRecorder alloc] initWithMaxRecordDuration:duration+kMQMaxRecordVoiceDurationDeviation];
+        audioRecorder = [[MQChatAudioRecorder alloc] initWithMaxRecordDuration:duration + kMQMaxRecordVoiceDurationBackstop];
         audioRecorder.delegate = self;
     }
     return self;
+}
+
+- (void)dealloc
+{
+    [recordTimer invalidate];
+    recordTimer = nil;
 }
 
 - (void)setRecordMode:(MQRecordMode)recordMode {
@@ -147,7 +164,7 @@ static NSInteger const kMQMaxRecordVoiceDurationDeviation = 2;
 
     if (blurImage) {
         dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0L), ^{
-            UIImage *blur = [MQImageUtil blurryImage:blurImage
+            UIImage *blur = [MQImageUtil blurryImage:self->blurImage
                                        withBlurLevel:.2
                                        exclusionPath:nil];
             
@@ -157,8 +174,8 @@ static NSInteger const kMQMaxRecordVoiceDurationDeviation = 2;
                 transition.timingFunction = [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseInEaseOut];
                 transition.type = kCATransitionFade;
                 
-                [blurView.layer addAnimation:transition forKey:nil];
-                blurView.layer.contents = (id)blur.CGImage;
+                [self->blurView.layer addAnimation:transition forKey:nil];
+                self->blurView.layer.contents = (id)blur.CGImage;
                 
                 [self setNeedsLayout];
                 [self layoutIfNeeded];
@@ -177,37 +194,40 @@ static NSInteger const kMQMaxRecordVoiceDurationDeviation = 2;
 
 -(void)startRecording
 {
-    if (!recordTimer) {
-        recordTimer = [NSTimer scheduledTimerWithTimeInterval:0.1 target:self selector:@selector(recodTime) userInfo:nil repeats:YES];
-    }
-    recordTime = 0;
     [audioRecorder beginRecording];
+    recordStartTime = CFAbsoluteTimeGetCurrent();
+    recordTime = 0;
+    if (!recordTimer) {
+        __weak typeof(self) weakSelf = self;
+        recordTimer = [NSTimer timerWithTimeInterval:0.1 repeats:YES block:^(NSTimer * _Nonnull timer) {
+            [weakSelf recodTime];
+        }];
+        [[NSRunLoop mainRunLoop] addTimer:recordTimer forMode:NSRunLoopCommonModes];
+    }
 }
 
 -(void)recodTime
 {
-    recordTime = recordTime + 0.1;
-    if (recordTime >= maxVoiceDuration + kMQMaxRecordVoiceDurationDeviation - 10) {
-        volumeView.alpha = 0;
-        if (LCDView) {
-            [LCDView removeFromSuperview];
-            LCDView = nil;
+    if (recordStartTime > 0) {
+        recordTime = CFAbsoluteTimeGetCurrent() - recordStartTime;
+    }
+    // 若作为独立录音浮层展示则由自身在满时长时结束；否则作为后台录音组件时交由 MQRecorderView 满时长结束（兜底 +0.3s）
+    NSTimeInterval stopLimit = (self.superview != nil) ? maxVoiceDuration : (maxVoiceDuration + 0.3);
+    if (recordTime >= stopLimit) {
+        NSLog(@"recordView time = %f", recordTime);
+        if (self.revoke) {
+            [self cancelRecording];
+        } else {
+            [self stopRecord];
         }
-        LCDView = [[FBLCDFontView alloc] initWithFrame:volumeView.frame];
-        LCDView.lineWidth = 4.0;
-        LCDView.drawOffLine = NO;
-        LCDView.edgeLength = 30;
-        LCDView.margin = 0.0;
-        LCDView.backgroundColor = [UIColor clearColor];
-        LCDView.horizontalPadding = 20;
-        LCDView.verticalPadding = 14;
-        LCDView.glowSize = 10.0;
-        LCDView.glowColor = [UIColor whiteColor];
-        LCDView.innerGlowColor = [UIColor grayColor];
-        LCDView.innerGlowSize = 3.0;
-        [recordView addSubview:LCDView];
-        LCDView.text = [NSString stringWithFormat:@"%d",(int)(maxVoiceDuration + kMQMaxRecordVoiceDurationDeviation - recordTime)];
-        [LCDView resetSize];
+        return;
+    }
+    if (recordTime >= maxVoiceDuration - 10) {
+        volumeView.alpha = 0;
+        int remaining = MAX(0, (int)ceil(maxVoiceDuration - recordTime));
+        countdownLabel.frame = CGRectMake(0, volumeView.frame.origin.y, recordView.frame.size.width, volumeView.frame.size.height);
+        countdownLabel.text = [NSString stringWithFormat:@"%d", remaining];
+        countdownLabel.hidden = NO;
     }
     NSLog(@"recordView time = %f", recordTime);
 }
@@ -240,6 +260,9 @@ static NSInteger const kMQMaxRecordVoiceDurationDeviation = 2;
 //组件终止录音
 -(void)stopRecord
 {
+    if (recordStartTime > 0) {
+        recordTime = CFAbsoluteTimeGetCurrent() - recordStartTime;
+    }
     if (recordTime < 1 && recordTime >= 0) {
         if (!self.hidden) {
             [MQToast showToast:[MQBundleUtil localizedStringForKey:@"recode_time_too_short"] duration:1 window:self.superview];
@@ -262,10 +285,9 @@ static NSInteger const kMQMaxRecordVoiceDurationDeviation = 2;
     [recordTimer invalidate];
     recordTimer = nil;
     self.hidden = YES;
+    recordStartTime = 0;
     recordTime = 0;
-    if (LCDView) {
-        [LCDView removeFromSuperview];
-    }
+    countdownLabel.hidden = YES;
     volumeView.alpha = 1.0;
     tipLabel.text = [MQBundleUtil localizedStringForKey:@"record_cancel_swipe"];
     volumeView.image = [MQAssetUtil recordVolume:0];

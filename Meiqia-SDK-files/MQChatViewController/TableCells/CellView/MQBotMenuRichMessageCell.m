@@ -81,18 +81,9 @@ static CGFloat const kMQBotMenuVerticalSpacingInMenus = 12.0;
             }
         }];
         
+        NSString *currentMessageId = [tempModel getCellMessageId];
         [self.contentWebView setTappedLink:^(NSURL *url) {
-            if ([url.absoluteString rangeOfString:@"://"].location == NSNotFound) {
-                if ([url.absoluteString rangeOfString:@"tel:"].location != NSNotFound) {
-                    // 和后台预定的是 tel:182xxxxxxxxx
-                    NSString *path = [url.absoluteString stringByReplacingOccurrencesOfString:@"tel:" withString:@"tel://"];
-                    [[UIApplication sharedApplication] openURL:[NSURL URLWithString:path] options:@{} completionHandler:nil];
-                } else {
-                    [[UIApplication sharedApplication] openURL:[NSURL URLWithString:[NSString stringWithFormat:@"https://%@", url.absoluteString]]];
-                }
-            } else {
-                [[UIApplication sharedApplication] openURL:url];
-            }
+            [[MQChatViewConfig sharedConfig] handleWebLinkTapWithURL:url messageId:currentMessageId];
         }];
         
         if (self.viewModel.cachedWetViewHeight > 0) {
@@ -210,6 +201,13 @@ static CGFloat const kMQBotMenuVerticalSpacingInMenus = 12.0;
         _replyTipLabel.hidden = false;
     }
     return _replyTipLabel;
+}
+
+- (void)tapMenuBtn:(UIButton *)menuBtn {
+    NSString *didTapMenuText = menuBtn.titleLabel.text;
+    if (didTapMenuText.length > 0 && [self.chatCellDelegate respondsToSelector:@selector(didTapMenuWithText:)]) {
+        [self.chatCellDelegate didTapMenuWithText:didTapMenuText];
+    }
 }
 
 @end

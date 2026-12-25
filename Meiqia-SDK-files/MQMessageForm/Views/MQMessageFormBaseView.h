@@ -19,14 +19,14 @@ NS_ASSUME_NONNULL_BEGIN
  *
  *  @return UIView第一键盘响应者
  */
-- (UIView *)findFirstResponderUIView;
+- (nullable UIView *)findFirstResponderUIView;
 
 /**
  *  获取填写的内容
  *
  *  @return id 内容
  */
-- (id)getContentValue;
+- (nullable id)getContentValue;
 
 @end
 

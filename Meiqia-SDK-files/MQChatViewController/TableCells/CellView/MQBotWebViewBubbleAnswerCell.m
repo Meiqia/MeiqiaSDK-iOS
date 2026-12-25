@@ -75,18 +75,9 @@ static CGFloat const kMQButtonToBubbleVerticalEdgeSpacing = 5.0;
             }
         }];
         
+        NSString *currentMessageId = [tempModel getCellMessageId];
         [self.contentWebView setTappedLink:^(NSURL *url) {
-            if ([url.absoluteString rangeOfString:@"://"].location == NSNotFound) {
-                if ([url.absoluteString rangeOfString:@"tel:"].location != NSNotFound) {
-                    // 和后台预定的是 tel:182xxxxxxxxx
-                    NSString *path = [url.absoluteString stringByReplacingOccurrencesOfString:@"tel:" withString:@"tel://"];
-                    [[UIApplication sharedApplication] openURL:[NSURL URLWithString:path] options:@{} completionHandler:nil];
-                } else {
-                    [[UIApplication sharedApplication] openURL:[NSURL URLWithString:[NSString stringWithFormat:@"https://%@", url.absoluteString]]];
-                }
-            } else {
-                [[UIApplication sharedApplication] openURL:url];
-            }
+            [[MQChatViewConfig sharedConfig] handleWebLinkTapWithURL:url messageId:currentMessageId];
         }];
         
         if (tempModel.cachedWebViewHeight > 0) {
@@ -210,7 +201,10 @@ static CGFloat const kMQButtonToBubbleVerticalEdgeSpacing = 5.0;
         _solvedButton.clipsToBounds = YES;
         _solvedButton.layer.cornerRadius = 3.0;
         _solvedButton.layer.borderWidth = 1.0;
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
         _solvedButton.imageEdgeInsets = UIEdgeInsetsMake(0, 0, 0, 3);
+#pragma clang diagnostic pop
         _solvedButton.imageView.contentMode = UIViewContentModeScaleAspectFit;
         _solvedButton.layer.borderColor = [UIColor colorWithRed:244/255 green:242/255 blue:241/255 alpha:0.2].CGColor;
         [_solvedButton.titleLabel setFont:[UIFont systemFontOfSize:FONT_SIZE_EVALUATE_BUTTON]];
@@ -231,7 +225,10 @@ static CGFloat const kMQButtonToBubbleVerticalEdgeSpacing = 5.0;
         _unsolvedButton.clipsToBounds = YES;
         _unsolvedButton.layer.cornerRadius = 3.0;
         _unsolvedButton.layer.borderWidth = 1.0;
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
         _unsolvedButton.imageEdgeInsets = UIEdgeInsetsMake(0, 0, 0, 3);
+#pragma clang diagnostic pop
         _unsolvedButton.layer.borderColor = [UIColor colorWithRed:244/255 green:242/255 blue:241/255 alpha:0.2].CGColor;
         [_unsolvedButton.titleLabel setFont:[UIFont systemFontOfSize:FONT_SIZE_EVALUATE_BUTTON]];
         [_unsolvedButton setTitle:[MQBundleUtil localizedStringForKey:@"mq_unsolved"] forState:UIControlStateNormal];

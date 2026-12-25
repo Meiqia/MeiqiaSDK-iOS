@@ -39,7 +39,8 @@
         bubbleContentImageView = [[UIImageView alloc] init];
         [bubbleView addSubview:bubbleContentImageView];
         //初始化加载数据的indicator
-        loadingIndicator = [[UIActivityIndicatorView alloc]initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleGray];
+        loadingIndicator = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleMedium];
+        loadingIndicator.color = [UIColor grayColor];
         loadingIndicator.hidden = YES;
         [bubbleView addSubview:loadingIndicator];
     }

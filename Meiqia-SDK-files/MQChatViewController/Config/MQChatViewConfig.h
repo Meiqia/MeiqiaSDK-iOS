@@ -10,6 +10,7 @@
 #import <UIKit/UIKit.h>
 #import "MQChatViewStyle.h"
 #import "MQChatAudioTypes.h"
+#import "MQProductCardMessage.h"
 
 //是否引入美洽SDK
 #define INCLUDE_MEIQIA_SDK
@@ -108,6 +109,8 @@ typedef NS_ENUM(NSUInteger, MQTransiteAnimationType) {
 @property (nonatomic, strong) NSArray *preSendMessages;
 
 @property (nonatomic, copy) void(^productCardCallBack)(NSString *productUrl);
+@property (nonatomic, copy) void(^productCardTapCallback)(MQProductCardMessage *productCard);
+@property (nonatomic, copy) void(^linkTapCallback)(NSString *url);
 
 
 #pragma 以下配置是美洽SDK用户所用到的配置
@@ -127,6 +130,18 @@ typedef NS_ENUM(NSUInteger, MQTransiteAnimationType) {
 
 /** 将配置设置为默认值 */
 - (void)setConfigToDefault;
+
+/** 处理商品卡片点击事件（优先触发 productCardTapCallback，其次兼容旧版 productCardCallBack，否则默认浏览器打开） */
+- (void)handleProductCardTapWithMessage:(MQProductCardMessage *)productCard;
+
+/** 处理纯文本消息内链接点击；若已设置 linkTapCallback 则触发回调并返回 YES 进行拦截，否则返回 NO 维持原有弹窗行为 */
+- (BOOL)interceptTextLinkTapWithURL:(NSURL *)url messageId:(NSString *)messageId;
+
+/** 处理富文本 WebView 内的链接点击（非 tel/mailto/sms 链接优先触发 linkTapCallback 并拦截，未设置则走默认浏览器打开） */
+- (void)handleWebLinkTapWithURL:(NSURL *)url messageId:(NSString *)messageId;
+
+/** 处理消息底部操作按钮中的链接点击（优先触发 linkTapCallback 并拦截，未设置则走默认浏览器打开） */
+- (void)handleBottomTagLinkTapWithValue:(NSString *)linkValue messageId:(NSString *)messageId;
 
 @end
 

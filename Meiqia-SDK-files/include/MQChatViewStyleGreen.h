@@ -1,0 +1,1 @@
+../MQChatViewController/Config/Style/PreDefined/MQChatViewStyleGreen.h

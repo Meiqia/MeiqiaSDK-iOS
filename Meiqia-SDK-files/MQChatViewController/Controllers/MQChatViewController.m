@@ -99,8 +99,6 @@ static inline UIColor *MQToolbarSendButtonInactiveColor(void) {
     MQChatViewConfig *chatViewConfig;
     MQChatViewTableDataSource *tableDataSource;
     BOOL isMQSocketFailed;  //socket通信没有连接上
-    UIStatusBarStyle previousStatusBarStyle;//当前statusBar样式
-    BOOL previousStatusBarHidden;   //调出聊天视图界面前是否隐藏 statusBar
     NSTimeInterval sendTime;        //发送时间，用于限制发送频率
     UIView *translucentView;        //loading 的半透明层
     UIActivityIndicatorView *activityIndicatorView; //loading
@@ -109,15 +107,28 @@ static inline UIColor *MQToolbarSendButtonInactiveColor(void) {
     BOOL shouldSendInputtingMessageToServer;
     BOOL needToBotttom;
     BOOL willDisapper; // 页面即将消失
+    BOOL didTriggerLeaveChat; // 已在真实退出转场时完成一次性未读清理并停止自动已读
 }
 
 - (void)dealloc {
+    // 仅创建、尚未加载的控制器没有开启会话，也不应重置其他页面的共享配置。
+    if (!_chatViewService) {
+        return;
+    }
+    BOOL hadTriggeredLeave = didTriggerLeaveChat;
+    BOOL shouldMarkReadOnExit = !hadTriggeredLeave && ![_chatViewService hasPendingClientSwitch];
     [self.agentInputtingTitleTimer invalidate];
     [self removeDelegateAndObserver];
     [chatViewConfig setConfigToDefault];
-    [self.chatViewService setCurrentInputtingText:[(MQTabInputContentView *)self.bottomBar.contentView textField].text];
+    // 释放时不能通过懒加载创建输入栏并将正在销毁的 self 设为弱代理。
+    if (_bottomBar) {
+        [_chatViewService setCurrentInputtingText:[(MQTabInputContentView *)_bottomBar.contentView textField].text];
+    }
     [self closeMeiqiaChatView];
     [MQCustomizedUIText reset];
+    if (!hadTriggeredLeave) {
+        [MQServiceToViewInterface willLeaveChatWithShouldCleanUnread:shouldMarkReadOnExit];
+    }
     [MQServiceToViewInterface completeChat];
     [MQServiceToViewInterface insertMQGroupNotificationToConversion:nil];
 }
@@ -140,10 +151,6 @@ static inline UIColor *MQToolbarSendButtonInactiveColor(void) {
     
     // Do any additional setup after loading the view.
     needToBotttom = YES;
-    previousStatusBarStyle = [UIApplication sharedApplication].statusBarStyle;
-    previousStatusBarHidden = [UIApplication sharedApplication].statusBarHidden;
-    [[UIApplication sharedApplication] setStatusBarHidden:NO];
-    [[UIApplication sharedApplication] setStatusBarStyle:[MQChatViewConfig sharedConfig].chatViewStyle.statusBarStyle];
     [self setNeedsStatusBarAppearanceUpdate];
     
     sendTime = [NSDate timeIntervalSinceReferenceDate];
@@ -250,20 +257,37 @@ static inline UIColor *MQToolbarSendButtonInactiveColor(void) {
     }
 }
 
+- (UIStatusBarStyle)preferredStatusBarStyle {
+    return [MQChatViewConfig sharedConfig].chatViewStyle.statusBarStyle;
+}
+
+- (BOOL)prefersStatusBarHidden {
+    return NO;
+}
+
 - (void)viewDidDisappear:(BOOL)animated {
     [super viewDidDisappear:animated];
     [[NSNotificationCenter defaultCenter] postNotificationName:MQAudioPlayerDidInterruptNotification object:nil];
-
-    //恢复原来的导航栏时间条
-    [UIApplication sharedApplication].statusBarStyle = previousStatusBarStyle;
-    
-    [[UIApplication sharedApplication] setStatusBarHidden:previousStatusBarHidden];
 }
 
 - (void)viewDidAppear:(BOOL)animated {
     [super viewDidAppear:animated];
     
     [self.keyboardView beginListeningForKeyboard];
+}
+
+- (BOOL)mq_isLeavingChatHierarchy {
+    if (self.isMovingFromParentViewController || self.isBeingDismissed) {
+        return YES;
+    }
+    UIViewController *ancestor = self.parentViewController;
+    while (ancestor) {
+        if (ancestor.isBeingDismissed || ancestor.isMovingFromParentViewController) {
+            return YES;
+        }
+        ancestor = ancestor.parentViewController;
+    }
+    return NO;
 }
 
 - (void)viewWillDisappear:(BOOL)animated {
@@ -273,6 +297,28 @@ static inline UIColor *MQToolbarSendButtonInactiveColor(void) {
     willDisapper = YES;
     [self.keyboardView endListeningForKeyboard];
     
+    // 仅当真正退出聊天控制器层级（pop 或任意外层容器 dismiss，而非打开图片预览/相册/内置网页等子页面）时：
+    // 始终立即关闭自动已读并记录退出决策；若此时仍在切换账号则跳过清未读，且后续 dealloc 沿用该退出决策不补清新账号
+    if ([self mq_isLeavingChatHierarchy]) {
+        didTriggerLeaveChat = YES;
+        BOOL shouldCleanUnread = ![self.chatViewService hasPendingClientSwitch];
+        [MQServiceToViewInterface willLeaveChatWithShouldCleanUnread:shouldCleanUnread];
+        id<UIViewControllerTransitionCoordinator> coordinator = self.transitionCoordinator;
+        if (coordinator) {
+            __weak typeof(self) weakSelf = self;
+            [coordinator animateAlongsideTransition:nil completion:^(id<UIViewControllerTransitionCoordinatorContext> _Nonnull context) {
+                if (context.isCancelled) {
+                    __strong typeof(weakSelf) strongSelf = weakSelf;
+                    if (strongSelf && strongSelf->didTriggerLeaveChat) {
+                        strongSelf->didTriggerLeaveChat = NO;
+                        BOOL canCleanNow = ![strongSelf.chatViewService hasPendingClientSwitch];
+                        [MQServiceToViewInterface cancelLeaveChatWithShouldCleanUnread:canCleanNow];
+                    }
+                }
+            }];
+        }
+    }
+    
     if ([MQServiceToViewInterface waitingInQueuePosition] > 0) {
         [self.chatViewService saveTextDraftIfNeeded:(UITextField *)[(MQTabInputContentView *)self.bottomBar.contentView textField]];
     }
@@ -281,6 +327,11 @@ static inline UIColor *MQToolbarSendButtonInactiveColor(void) {
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
     willDisapper = NO;
+    if (didTriggerLeaveChat) {
+        didTriggerLeaveChat = NO;
+        BOOL canCleanNow = ![self.chatViewService hasPendingClientSwitch];
+        [MQServiceToViewInterface cancelLeaveChatWithShouldCleanUnread:canCleanNow];
+    }
     [UIView setAnimationsEnabled:YES];
     [[MQWindowUtil currentWindowForView:self.view] endEditing:YES];
     [self.chatViewService fillTextDraftToFiledIfExists:(UITextField *)[(MQTabInputContentView *)self.bottomBar.contentView textField]];
@@ -339,6 +390,10 @@ static inline UIColor *MQToolbarSendButtonInactiveColor(void) {
 - (void)initChatTableView {
     self.chatTableView = [[MQChatTableView alloc] initWithFrame:chatViewConfig.chatViewFrame style:UITableViewStylePlain];
     self.chatTableView.chatTableViewDelegate = self;
+    if (@available(iOS 26.0, *)) {
+        // Keep refresh content below the transparent navigation bar.
+        self.chatTableView.clipsToBounds = YES;
+    }
     
     //xlp 修复 发送消息 或者受到消息 会弹一下
     self.chatTableView.estimatedRowHeight = 0;
@@ -381,7 +436,11 @@ static inline UIColor *MQToolbarSendButtonInactiveColor(void) {
     [constrains addObjectsFromArray:[self addFitWidthConstraintsToView:self.chatTableView onTo:self.view]];
     [constrains addObjectsFromArray:[self addFitWidthConstraintsToView:self.bottomBar onTo:self.view]];
     
-    [constrains addObject:[NSLayoutConstraint constraintWithItem:self.chatTableView attribute:(NSLayoutAttributeTop) relatedBy:(NSLayoutRelationEqual) toItem:self.view attribute:(NSLayoutAttributeTop) multiplier:1 constant:0]];
+    if (@available(iOS 26.0, *)) {
+        [constrains addObject:[self.chatTableView.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor]];
+    } else {
+        [constrains addObject:[NSLayoutConstraint constraintWithItem:self.chatTableView attribute:(NSLayoutAttributeTop) relatedBy:(NSLayoutRelationEqual) toItem:self.view attribute:(NSLayoutAttributeTop) multiplier:1 constant:0]];
+    }
     [constrains addObject:[NSLayoutConstraint constraintWithItem:self.chatTableView attribute:(NSLayoutAttributeLeft) relatedBy:(NSLayoutRelationEqual) toItem:self.view attribute:(NSLayoutAttributeLeft) multiplier:1 constant:0]];
     [constrains addObject:[NSLayoutConstraint constraintWithItem:self.chatTableView attribute:(NSLayoutAttributeRight) relatedBy:(NSLayoutRelationEqual) toItem:self.view attribute:(NSLayoutAttributeRight) multiplier:1 constant:0]];
     [constrains addObject:[NSLayoutConstraint constraintWithItem:self.chatTableView attribute:(NSLayoutAttributeBottom) relatedBy:(NSLayoutRelationEqual) toItem:self.bottomBar attribute:(NSLayoutAttributeTop) multiplier:1 constant:0]];
@@ -460,9 +519,6 @@ static inline UIColor *MQToolbarSendButtonInactiveColor(void) {
 }
 
 - (void)scrollViewDidEndDragging:(UIScrollView *)scrollView willDecelerate:(BOOL)decelerate {
-    if (self.chatTableView.refreshView.status == MQRefreshStatusTriggered) {
-        [self.chatTableView startAnimation];
-    }
     needToBotttom = false;
 }
 - (void)scrollViewDidScroll:(UIScrollView *)scrollView {
@@ -478,12 +534,16 @@ static inline UIColor *MQToolbarSendButtonInactiveColor(void) {
     __weak typeof(self) wself = self;
     [self.chatTableView stopAnimationCompletion:^{
         __strong typeof (wself) sself = wself;
+        if (!sself) {
+            return;
+        }
         CGFloat oldHeight = sself.chatTableView.contentSize.height;
         commitTableAdjustment();
         CGFloat heightIncreatment = sself.chatTableView.contentSize.height - oldHeight;
         if (heightIncreatment > 0) {
-            heightIncreatment -= sself.chatTableView.refreshView.bounds.size.height;
-            sself.chatTableView.contentOffset = CGPointMake(0, heightIncreatment);
+            CGFloat topInset = sself.chatTableView.adjustedContentInset.top;
+            CGFloat targetOffsetY = MAX(-topInset, heightIncreatment - topInset - sself.chatTableView.refreshView.bounds.size.height);
+            sself.chatTableView.contentOffset = CGPointMake(0, targetOffsetY);
             [sself.chatTableView flashScrollIndicators];
         } else {
             [sself.chatTableView setLoadEnded];
@@ -771,7 +831,10 @@ static inline UIColor *MQToolbarSendButtonInactiveColor(void) {
         arrowImage = [arrowImage imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
         [_toolbarSendButton setImage:arrowImage forState:UIControlStateNormal];
         _toolbarSendButton.tintColor = [UIColor whiteColor];
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
         _toolbarSendButton.imageEdgeInsets = UIEdgeInsetsMake(6, 6, 6, 6);
+#pragma clang diagnostic pop
         [_toolbarSendButton addTarget:self action:@selector(toolbarSendButtonTapped) forControlEvents:UIControlEventTouchUpInside];
         _toolbarSendButton.enabled = NO;
     }
@@ -883,6 +946,7 @@ static inline UIColor *MQToolbarSendButtonInactiveColor(void) {
 - (void)beginRecord:(CGPoint)point {
     if (TARGET_IPHONE_SIMULATOR){
         [MQToast showToast:[MQBundleUtil localizedStringForKey:@"simulator_not_support_microphone"] duration:2 window:self.view];
+        [self.displayRecordView reUI];
         return;
     }
     
@@ -890,6 +954,7 @@ static inline UIColor *MQToolbarSendButtonInactiveColor(void) {
     if (self.chatViewService.clientStatus == MQStateAllocatingAgent || [NSDate timeIntervalSinceReferenceDate] - sendTime < 1) {
         NSString *alertText = self.chatViewService.clientStatus == MQStateAllocatingAgent ? @"cannot_text_client_is_onlining" : @"send_to_fast";
         [MQToast showToast:[MQBundleUtil localizedStringForKey:alertText] duration:2 window:self.view];
+        [self.displayRecordView reUI];
         return ;
     }
     sendTime = [NSDate timeIntervalSinceReferenceDate];
@@ -903,11 +968,13 @@ static inline UIColor *MQToolbarSendButtonInactiveColor(void) {
         [MQChatDeviceUtil isDeviceSupportMicrophoneWithPermission:^(BOOL permission) {
             CGFloat getPermissionTimeInMilliSeconds = [NSDate timeIntervalSinceReferenceDate] * 1000;
             if (getPermissionTimeInMilliSeconds - tapVoiceTimeInMilliSeconds > 100) {
+                [self.displayRecordView reUI];
                 return ;
             }
             if (permission) {
                 [self startRecord];
             } else {
+                [self.displayRecordView reUI];
                 [MQToast showToast:[MQBundleUtil localizedStringForKey:@"microphone_denied"] duration:2 window:self.view];
             }
         }];
@@ -919,6 +986,11 @@ static inline UIColor *MQToolbarSendButtonInactiveColor(void) {
 - (void)startRecord {
     [self.recordView reDisplayRecordView];
     [self.recordView startRecording];
+    if (![self.recordView isRecording]) {
+        [self.displayRecordView reUI];
+        return;
+    }
+    [self.displayRecordView syncRecordStartTime];
 }
 
 - (void)finishRecord:(CGPoint)point {
@@ -945,8 +1017,7 @@ static inline UIColor *MQToolbarSendButtonInactiveColor(void) {
 
 #pragma MQRecordViewDelegate
 - (void)didFinishRecordingWithAMRFilePath:(NSString *)filePath {
-//    [self.chatViewService sendVoiceMessageWithAMRFilePath:filePath];
-//    [self chatTableViewScrollToBottomWithAnimated:true];
+    [self.displayRecordView reUI];
     [self sendMessagePrepareWithText:nil image:nil andAMRFilePath:filePath andVideoFilePath:nil];
 }
 
@@ -990,15 +1061,11 @@ static inline UIColor *MQToolbarSendButtonInactiveColor(void) {
     [picker dismissViewControllerAnimated:YES completion:nil];
 }
 
-#pragma UINavigationControllerDelegate 设置当前 statusBarStyle
+#pragma mark - UINavigationControllerDelegate
 -(void)navigationController:(UINavigationController *)navigationController
      willShowViewController:(UIViewController *)viewController
                    animated:(BOOL)animated
 {
-    //修改status样式
-    if ([navigationController isKindOfClass:[UIImagePickerController class]]) {
-        [UIApplication sharedApplication].statusBarStyle = previousStatusBarStyle;
-    }
     self.navigationController.delegate = nil;
 }
 
@@ -1118,13 +1185,17 @@ static inline UIColor *MQToolbarSendButtonInactiveColor(void) {
     [self presentViewController:playerVC animated:YES completion:nil];
 }
 
+- (void)didTapProductCardMessage:(MQProductCardMessage *)productCard {
+    [chatViewConfig handleProductCardTapWithMessage:productCard];
+}
+
 - (void)didTapProductCard:(NSString *)productUrl {
-    
-    if (chatViewConfig.productCardCallBack) {
-        chatViewConfig.productCardCallBack(productUrl);
-    } else {
-        [[UIApplication sharedApplication] openURL:[NSURL URLWithString:productUrl] options:@{} completionHandler:nil];
-    }
+    MQProductCardMessage *fallbackCard = [[MQProductCardMessage alloc] initWithPictureUrl:nil
+                                                                                    title:nil
+                                                                              description:nil
+                                                                               productUrl:productUrl
+                                                                            andSalesCount:0];
+    [chatViewConfig handleProductCardTapWithMessage:fallbackCard];
 }
 
 #pragma MQEvaluationViewDelegate
@@ -1383,8 +1454,10 @@ static inline UIColor *MQToolbarSendButtonInactiveColor(void) {
 
 - (void)emoji {
     if ([self handleSendMessageAbility]) {
-        if (self.bottomBar.isFirstResponder) {
-            [self.bottomBar resignFirstResponder];
+        MQGrowingTextView *textField = [(MQTabInputContentView *)self.bottomBar.contentView textField];
+        if (textField.isFirstResponder && [textField.inputView isKindOfClass:[MEIQIA_InputView class]]) {
+            textField.inputView = nil;
+            [textField reloadInputViews];
         } else {
             // 获取当前安全区高度
             CGFloat bottomSafeAreaInset = 0;
@@ -1395,11 +1468,15 @@ static inline UIColor *MQToolbarSendButtonInactiveColor(void) {
             // 使用实际安全区高度而不是硬编码值
             CGFloat emojiViewHeight = emojikeyboardHeight + bottomSafeAreaInset;
             
-            MEIQIA_InputView * mmView = [[MEIQIA_InputView alloc]initWithFrame:CGRectMake(0, 0, self.view.frame.size.width, emojiViewHeight)];
+            MEIQIA_InputView *mmView = [[MEIQIA_InputView alloc] initWithFrame:CGRectMake(0, 0, self.view.frame.size.width, emojiViewHeight)];
             mmView.inputViewDelegate = self;
-            self.bottomBar.inputView = mmView;
+            textField.inputView = mmView;
             
-            [self.bottomBar becomeFirstResponder];
+            if (textField.isFirstResponder) {
+                [textField reloadInputViews];
+            } else {
+                [textField becomeFirstResponder];
+            }
         }
     }
 }
@@ -1488,7 +1565,9 @@ static inline UIColor *MQToolbarSendButtonInactiveColor(void) {
     
     // 判断是否是表情键盘
     BOOL isEmojiKeyboard = NO;
-    if (self.bottomBar.isFirstResponder && [self.bottomBar.inputView isKindOfClass:[MEIQIA_InputView class]]) {
+    MQGrowingTextView *textField = [(MQTabInputContentView *)self.bottomBar.contentView textField];
+    if ((textField.isFirstResponder && [textField.inputView isKindOfClass:[MEIQIA_InputView class]]) ||
+        (self.bottomBar.isFirstResponder && [self.bottomBar.inputView isKindOfClass:[MEIQIA_InputView class]])) {
         isEmojiKeyboard = YES;
     }
     
@@ -1534,25 +1613,26 @@ static inline UIColor *MQToolbarSendButtonInactiveColor(void) {
 #pragma mark - emoji delegate and datasource
 
 - (void)MQInputViewObtainEmojiStr:(NSString *)emojiStr{
-    MEIQIA_HPGrowingTextView *textField = [(MQTabInputContentView *)self.bottomBar.contentView textField];
-    textField.text = [textField.text stringByAppendingString:emojiStr];
+    MQGrowingTextView *textField = [(MQTabInputContentView *)self.bottomBar.contentView textField];
+    [textField insertTextAtCursor:emojiStr];
     [self updateToolbarSendButtonState];
 }
 - (void)MQInputViewDeleteEmoji{
-    MEIQIA_HPGrowingTextView *textField = [(MQTabInputContentView *)self.bottomBar.contentView textField];
-    if (textField.text.length > 0) {
-        NSRange lastRange = [textField.text rangeOfComposedCharacterSequenceAtIndex:([textField.text length] - 1)];
-        textField.text = [textField.text stringByReplacingCharactersInRange:lastRange withString:@""];
-    }
+    MQGrowingTextView *textField = [(MQTabInputContentView *)self.bottomBar.contentView textField];
+    [textField deleteBackwardAtCursor];
     [self updateToolbarSendButtonState];
 }
 - (void)MQInputViewSendEmoji{
-    MEIQIA_HPGrowingTextView *textField = [(MQTabInputContentView *)self.bottomBar.contentView textField];
-    if (textField.text.length > 0) {
-        
-        [self sendTextMessage:textField.text];
-        [(MQTabInputContentView *)self.bottomBar.contentView textField].text = @"";
-        [self updateToolbarSendButtonState];
+    MQGrowingTextView *textField = [(MQTabInputContentView *)self.bottomBar.contentView textField];
+    NSString *text = textField.text ?: @"";
+    if ([text stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]].length > 0) {
+        if ([self handleSendMessageAbility]) {
+            BOOL didSend = [self sendTextMessage:text];
+            if (didSend) {
+                textField.text = @"";
+            }
+            [self updateToolbarSendButtonState];
+        }
     }
 }
 
@@ -1665,7 +1745,8 @@ static inline UIColor *MQToolbarSendButtonInactiveColor(void) {
         translucentView.alpha = 0.5;
         translucentView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
         
-        activityIndicatorView = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleWhiteLarge];
+        activityIndicatorView = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleLarge];
+        activityIndicatorView.color = [UIColor whiteColor];
         [activityIndicatorView setCenter:CGPointMake(self.chatTableView.frame.size.width / 2.0, self.chatTableView.frame.size.height / 2.0)];
         [translucentView addSubview:activityIndicatorView];
         activityIndicatorView.autoresizingMask = UIViewAutoresizingFlexibleTopMargin | UIViewAutoresizingFlexibleLeftMargin | UIViewAutoresizingFlexibleRightMargin | UIViewAutoresizingFlexibleBottomMargin;

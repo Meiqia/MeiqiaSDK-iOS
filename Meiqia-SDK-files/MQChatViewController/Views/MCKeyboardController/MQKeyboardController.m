@@ -312,13 +312,6 @@ static void * kMQKeyboardControllerKeyValueObservingContext = &kMQKeyboardContro
 
     CGFloat contextViewWindowHeight = CGRectGetHeight(self.contextView.window.frame);
     
-    if ([[UIDevice currentDevice].systemVersion compare:@"8.0" options:NSNumericSearch] == NSOrderedAscending) {
-        // iOS7 当旋转时的bug
-        if (UIInterfaceOrientationIsLandscape([UIApplication sharedApplication].statusBarOrientation)) {
-            contextViewWindowHeight = CGRectGetWidth(self.contextView.window.frame);
-        }
-    }
-    
     CGFloat keyboardViewHeight = CGRectGetHeight(self.keyboardView.frame);
     
     CGFloat dragThresholdY = (contextViewWindowHeight - keyboardViewHeight - self.keyboardTriggerPoint.y);
@@ -370,7 +363,7 @@ static void * kMQKeyboardControllerKeyValueObservingContext = &kMQKeyboardContro
             
             [UIView animateWithDuration:0.25
                                   delay:0.0
-                                options:UIViewAnimationOptionBeginFromCurrentState | UIViewAnimationCurveEaseOut
+                                options:UIViewAnimationOptionBeginFromCurrentState | UIViewAnimationOptionCurveEaseOut
                              animations:^{
                                  self.keyboardView.frame = newKeyboardViewFrame;
                              }

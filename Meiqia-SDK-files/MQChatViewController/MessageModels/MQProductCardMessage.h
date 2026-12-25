@@ -22,11 +22,17 @@ NS_ASSUME_NONNULL_BEGIN
 
 @property (nonatomic, assign) long salesCount;
 
--(instancetype)initWithPictureUrl:(NSString *)pictureUrl
-                            title:(NSString *)title
-                      description:(NSString *)desc
-                       productUrl:(NSString *)productUrl
+/** 服务端原始卡片数据字典（若存在） */
+@property (nonatomic, copy, nullable) NSDictionary *rawCardData;
+
+-(instancetype)initWithPictureUrl:(nullable NSString *)pictureUrl
+                            title:(nullable NSString *)title
+                      description:(nullable NSString *)desc
+                       productUrl:(nullable NSString *)productUrl
                     andSalesCount:(long)count;
+
+/** 将当前商品卡片属性序列化为字典（包含 title、description、pic_url、product_url、sales_count） */
+- (NSDictionary *)cardDictionary;
 
 @end
 

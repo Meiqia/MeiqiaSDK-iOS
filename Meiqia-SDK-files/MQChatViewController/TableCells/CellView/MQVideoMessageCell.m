@@ -61,7 +61,8 @@
         [bubbleView addSubview:self.progressView];
         
         
-        sendingIndicator = [[UIActivityIndicatorView alloc]initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleGray];
+        sendingIndicator = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleMedium];
+        sendingIndicator.color = [UIColor grayColor];
         sendingIndicator.hidden = YES;
         [self.contentView addSubview:sendingIndicator];
         //初始化发送失败image
@@ -129,7 +130,7 @@
             [self.chatCellDelegate showPlayVideoControllerWith:self.mediaPath serverPath:self.mediaServerPath];
         } else {
             // 检查是否已缓存（例如通过长按保存时已下载）
-            NSString *cachePath = [MQChatFileUtil getVideoCachePathWithServerUrl:self.mediaServerPath];
+            NSString *cachePath = self.mediaServerPath.length > 0 ? [MQChatFileUtil getVideoCachePathWithServerUrl:self.mediaServerPath] : nil;
             if (cachePath && [MQChatFileUtil fileExistsAtPath:cachePath isDirectory:NO]) {
                 self.mediaPath = cachePath;
                 [self.chatCellDelegate showPlayVideoControllerWith:cachePath serverPath:self.mediaServerPath];
@@ -176,13 +177,6 @@
             [strongSelf.chatCellDelegate resendMessageInCell:strongSelf resendData:@{@"video" : mediaPath}];
         }
     }];
-}
-
-#pragma UIAlertViewDelegate
--(void)alertView:(UIAlertView *)alertView clickedButtonAtIndex:(NSInteger)buttonIndex {
-    if (buttonIndex == 1) {
-        [self.chatCellDelegate resendMessageInCell:self resendData:@{@"video" : self.mediaPath}];
-    }
 }
 
 @end

@@ -56,7 +56,8 @@
         [bubbleImageView addGestureRecognizer:tapBubbleGesture];
         [self.contentView addSubview:bubbleImageView];
         //初始化indicator
-        sendingIndicator = [[UIActivityIndicatorView alloc]initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleGray];
+        sendingIndicator = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleMedium];
+        sendingIndicator.color = [UIColor grayColor];
         sendingIndicator.hidden = YES;
         [self.contentView addSubview:sendingIndicator];
         //初始化语音时长的label
@@ -76,7 +77,8 @@
         [failureImageView addGestureRecognizer:tapFailureImageGesture];
         [self.contentView addSubview:failureImageView];
         //初始化加载数据的indicator
-        loadingIndicator = [[UIActivityIndicatorView alloc]initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleGray];
+        loadingIndicator = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleMedium];
+        loadingIndicator.color = [UIColor grayColor];
         loadingIndicator.hidden = YES;
         [bubbleImageView addSubview:loadingIndicator];
         //初始化未播放的小红点view

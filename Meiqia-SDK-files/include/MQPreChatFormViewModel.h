@@ -1,0 +1,1 @@
+../MQChatViewController/Controllers/PreChatForm/MQPreChatFormViewModel.h

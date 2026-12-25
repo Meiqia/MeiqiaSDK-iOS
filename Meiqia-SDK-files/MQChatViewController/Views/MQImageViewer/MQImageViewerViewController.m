@@ -248,7 +248,7 @@
 - (void)viewDidLoad {
     [super viewDidLoad];
     // Do any additional setup after loading the view.
-    self.automaticallyAdjustsScrollViewInsets = NO;
+    self.collectionView.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever;
     [self.view addSubview:self.collectionView];
     
     if (!self.shouldHideSaveBtn) {
@@ -419,7 +419,10 @@
         _saveButton.layer.cornerRadius = 12;
         _saveButton.layer.masksToBounds = YES;
         _saveButton.titleLabel.font = [UIFont systemFontOfSize:14];
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
         [_saveButton setContentEdgeInsets:UIEdgeInsetsMake(10, 20, 10, 20)];
+#pragma clang diagnostic pop
         [_saveButton addTarget:self action:@selector(saveImage) forControlEvents:(UIControlEventTouchUpInside)];
     }
     return _saveButton;

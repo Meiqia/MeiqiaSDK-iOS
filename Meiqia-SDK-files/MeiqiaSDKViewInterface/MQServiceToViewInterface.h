@@ -530,6 +530,18 @@
 + (void)prepareForChat;
 
 /**
+ 在聊天界面开始退出转场时调用
+ */
++ (void)willLeaveChat;
++ (void)willLeaveChatWithShouldCleanUnread:(BOOL)shouldCleanUnread;
+
+/**
+ 在交互式侧滑返回取消、恢复聊天界面时调用
+ */
++ (void)cancelLeaveChat;
++ (void)cancelLeaveChatWithShouldCleanUnread:(BOOL)shouldCleanUnread;
+
+/**
  在聊天界面消失是调用
  */
 + (void)completeChat;

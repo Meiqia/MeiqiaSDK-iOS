@@ -18,4 +18,8 @@
     return nil;
 }
 
+- (id)getContentValue {
+    return nil;
+}
+
 @end

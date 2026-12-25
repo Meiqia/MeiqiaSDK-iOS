@@ -1,0 +1,1 @@
+../MQChatViewController/TableCells/CellView/MQRichTextViewCell.h

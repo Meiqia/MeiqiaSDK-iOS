@@ -39,7 +39,8 @@
         self.scrollView.scrollEnabled = NO;
         self.clipsToBounds = YES;
 //        self.configuration.dataDetectorTypes = UIDataDetectorTypeNone;
-        self.loadingIndicator = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:(UIActivityIndicatorViewStyleGray)];
+        self.loadingIndicator = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleMedium];
+        self.loadingIndicator.color = [UIColor grayColor];
 
     }
     return self;
@@ -54,7 +55,7 @@
 }
 
 - (void)loadHTML:(NSString *)html WithCompletion:(void(^)(CGFloat))block {
-    NSString *htmlStr = [NSString stringWithFormat:@"<html><head><meta content=\"width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0\" name=\"viewport\"><style type=\"text/css\">img{display: inline-block;max-width: 100%%}</style></head><body>%@</body></html>",html];
+    NSString *htmlStr = [NSString stringWithFormat:@"<html><head><meta content=\"width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0\" name=\"viewport\"><style type=\"text/css\">img{display: inline-block;max-width: 100%%}ol,ul{padding-left: 0;padding-inline-start: 0;list-style-position: inside;margin: 4px 0}li>p{display: inline;margin: 0}</style></head><body>%@</body></html>",html];
     self.viewHeight = 0;
     self.requestURLString = htmlStr;
     [self loadHTMLString:htmlStr baseURL:nil];//xlp 修改
@@ -67,23 +68,25 @@
 
 - (void)webView:(WKWebView *)webView decidePolicyForNavigationAction:(WKNavigationAction *)navigationAction decisionHandler:(void (^)(WKNavigationActionPolicy))decisionHandler {
     NSURLRequest *request = navigationAction.request;
-    if (request.URL.path || [request.URL.absoluteString rangeOfString:@"tel:"].location != NSNotFound) {
-        if (self.tappedLink) {
-            self.tappedLink(request.URL);
-        }
-    }
-    
-    NSString *requestString = navigationAction.request.URL.absoluteString;
+    NSString *requestString = request.URL.absoluteString ?: @"";
     if ([requestString hasPrefix:@"myweb:imageClick:"]) {
         NSString *imageUrl = [requestString substringFromIndex:@"myweb:imageClick:".length];
         // 创建视图并显示图片
         [self showBigImage:imageUrl];
-    }
-    if (request.URL.path.length == 0) {
-        decisionHandler(WKNavigationActionPolicyAllow);
-    } else {
         decisionHandler(WKNavigationActionPolicyCancel);
+        return;
     }
+    if (navigationAction.navigationType == WKNavigationTypeLinkActivated ||
+        (request.URL.path.length > 0 && ![requestString isEqualToString:@"about:blank"]) ||
+        [requestString rangeOfString:@"tel:"].location != NSNotFound ||
+        [requestString rangeOfString:@"mailto:"].location != NSNotFound) {
+        if (self.tappedLink) {
+            self.tappedLink(request.URL);
+        }
+        decisionHandler(WKNavigationActionPolicyCancel);
+        return;
+    }
+    decisionHandler(WKNavigationActionPolicyAllow);
 }
 
 - (void)webView:(WKWebView *)webView didStartProvisionalNavigation:(WKNavigation *)navigation {

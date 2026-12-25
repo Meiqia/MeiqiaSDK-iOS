@@ -1,6 +1,8 @@
 //
 //  SceneDelegate.h
-//  Meiqia-SDK-Demo
+//  MQEcoboostSDK-test
+//
+//  Created by Codex on 2026/7/8.
 //
 
 #import <UIKit/UIKit.h>

@@ -1,0 +1,1 @@
+../MQMessageForm/Config/MQMessageFormViewManager.h

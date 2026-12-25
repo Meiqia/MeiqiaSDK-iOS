@@ -1,0 +1,1 @@
+../MQChatViewController/Views/MQAttributedLabel/MQAttributedLabel.h

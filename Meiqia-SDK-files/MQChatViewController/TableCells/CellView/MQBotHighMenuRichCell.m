@@ -15,11 +15,7 @@
 #import "MQBundleUtil.h"
 #import "UIView+MQLayout.h"
 
-static const NSInteger kMQBotMenuCellSelectedUrlActionSheetTag = 2000;
-static const NSInteger kMQBotMenuCellSelectedNumberActionSheetTag = 2001;
-static const NSInteger kMQBotMenuCellSelectedEmailActionSheetTag = 2002;
-
-@interface MQBotHighMenuRichCell ()<UIActionSheetDelegate>
+@interface MQBotHighMenuRichCell ()
 
 @property (nonatomic, strong) UIImageView *bubbleImageView;
 @property (nonatomic, strong) UIImageView *avatarImageView;
@@ -96,17 +92,9 @@ static const NSInteger kMQBotMenuCellSelectedEmailActionSheetTag = 2002;
     }];
     self.contentWebView.frame = cellModel.textLabelFrame;
     
+    NSString *currentMessageId = [cellModel getCellMessageId];
     [self.contentWebView setTappedLink:^(NSURL *url) {
-        if ([url.absoluteString rangeOfString:@"://"].location == NSNotFound) {
-            if ([url.absoluteString rangeOfString:@"tel:"].location != NSNotFound) {
-                NSString *path = [url.absoluteString stringByReplacingOccurrencesOfString:@"tel:" withString:@"tel://"];
-                [[UIApplication sharedApplication] openURL:[NSURL URLWithString:path] options:@{} completionHandler:nil];
-            } else {
-                [[UIApplication sharedApplication] openURL:[NSURL URLWithString:[NSString stringWithFormat:@"https://%@", url.absoluteString]]];
-            }
-        } else {
-            [[UIApplication sharedApplication] openURL:url];
-        }
+        [[MQChatViewConfig sharedConfig] handleWebLinkTapWithURL:url messageId:currentMessageId];
     }];
     
     if (!self.pageView) {
@@ -122,66 +110,6 @@ static const NSInteger kMQBotMenuCellSelectedEmailActionSheetTag = 2002;
 //    }
     
 //    self.pageView = cellModel.pageView;
-}
-
-#pragma mark - UIActionSheetDelegate
-- (void)actionSheet:(UIActionSheet *)actionSheet clickedButtonAtIndex:(NSInteger)buttonIndex{
-    if (buttonIndex == actionSheet.cancelButtonIndex) {
-        return;
-    }
-    [[NSNotificationCenter defaultCenter] postNotificationName:MQChatViewKeyboardResignFirstResponderNotification object:nil];
-    switch (actionSheet.tag) {
-        case kMQBotMenuCellSelectedNumberActionSheetTag: {
-            switch (buttonIndex) {
-                case 0:
-                    [[UIApplication sharedApplication] openURL:[NSURL URLWithString:[NSString stringWithFormat:@"tel://%@", actionSheet.title]]];
-                    break;
-                case 1:
-                    [[UIApplication sharedApplication] openURL:[NSURL URLWithString:[NSString stringWithFormat:@"sms://%@", actionSheet.title]]];
-                    break;
-                case 2:
-                    [UIPasteboard generalPasteboard].string = actionSheet.title;
-                    break;
-                default:
-                    break;
-            }
-            break;
-        }
-        case kMQBotMenuCellSelectedUrlActionSheetTag: {
-            switch (buttonIndex) {
-                case 0: {
-                    if ([actionSheet.title rangeOfString:@"://"].location == NSNotFound) {
-                        [[UIApplication sharedApplication] openURL:[NSURL URLWithString:[NSString stringWithFormat:@"http://%@", actionSheet.title]]];
-                    } else {
-                        [[UIApplication sharedApplication] openURL:[NSURL URLWithString:actionSheet.title] options:@{} completionHandler:nil];
-                    }
-                    break;
-                }
-                case 1:
-                    [UIPasteboard generalPasteboard].string = actionSheet.title;
-                    break;
-                default:
-                    break;
-            }
-            break;
-        }
-        case kMQBotMenuCellSelectedEmailActionSheetTag: {
-            switch (buttonIndex) {
-                case 0: {
-                    [[UIApplication sharedApplication] openURL:[NSURL URLWithString:[NSString stringWithFormat:@"mailto://%@", actionSheet.title]]];
-                    break;
-                }
-                case 1:
-                    [UIPasteboard generalPasteboard].string = actionSheet.title;
-                    break;
-                default:
-                    break;
-            }
-            break;
-        }
-        default:
-            break;
-    }
 }
 
 - (MQEmbededWebView *)contentWebView {

@@ -601,7 +601,8 @@ static NSString * kSwitchShowUnreadMessageCount = @"kSwitchShowUnreadMessageCoun
 }
 
 - (void)showUnreadMessageCount:(UITableViewCell *)cell {
-    UIActivityIndicatorView *indicator = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleGray];
+    UIActivityIndicatorView *indicator = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleMedium];
+    indicator.color = [UIColor grayColor];
     indicator.center = self.view.center;
     [indicator startAnimating];
     [cell setAccessoryView:indicator];
@@ -615,7 +616,8 @@ static NSString * kSwitchShowUnreadMessageCount = @"kSwitchShowUnreadMessageCoun
 
 - (void)showUnreadMessageCountWithCustomizedId:(NSString *)customizedId {
     NSLog(@"input customizedId === %@", customizedId);
-    UIActivityIndicatorView *indicator = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleGray];
+    UIActivityIndicatorView *indicator = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleMedium];
+    indicator.color = [UIColor grayColor];
     indicator.center = self.view.center;
     [indicator startAnimating];
     
@@ -678,10 +680,6 @@ static NSString * kSwitchShowUnreadMessageCount = @"kSwitchShowUnreadMessageCoun
     UIImage *photoHighlightedImage = [UIImage imageNamed:@"MQMessageCameraInputHighlightedImageStyleTwo"];
     UIImage *voiceImage = [UIImage imageNamed:@"MQMessageVoiceInputImageNormalStyleTwo"];
     UIImage *voiceHighlightedImage = [UIImage imageNamed:@"MQMessageVoiceInputHighlightedImageStyleTwo"];
-    UIImage *keyboardImage = [UIImage imageNamed:@"MQMessageTextInputImageNormalStyleTwo"];
-    UIImage *keyboardHighlightedImage = [UIImage imageNamed:@"MQMessageTextInputHighlightedImageStyleTwo"];
-    UIImage *resightKeyboardImage = [UIImage imageNamed:@"MQMessageKeyboardDownImageNormalStyleTwo"];
-    UIImage *resightKeyboardHighlightedImage = [UIImage imageNamed:@"MQMessageKeyboardDownHighlightedImageStyleTwo"];
     UIImage *avatar = [UIImage imageNamed:@"ijinmaoAvatar"];
     
     MQChatViewStyle *chatViewStyle = [chatViewManager chatViewStyle];

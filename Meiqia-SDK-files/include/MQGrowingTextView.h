@@ -1,0 +1,1 @@
+../MQChatViewController/Views/MQInputBar/MQInputContentView/MQGrowingTextView.h

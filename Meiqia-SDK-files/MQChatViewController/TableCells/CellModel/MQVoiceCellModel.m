@@ -218,23 +218,25 @@ static CGFloat const kMQCellVoiceNotPlayPointViewDiameter = 8.0;
                 [MQServiceToViewInterface downloadMediaWithUrlString:message.voicePath progress:^(float progress) {
                 } completion:^(NSData *mediaData, NSError *error) {
                     if (mediaData && !error) {
-                        if ([[message.voicePath substringFromIndex:(message.voicePath.length - 3)] isEqualToString:@"amr"]) {
-                            NSString *tempPath = [NSString stringWithFormat:@"%@/tempAmr",[NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, YES)objectAtIndex:0]];
+                        BOOL isAmrData = (mediaData.length >= 5 && memcmp(mediaData.bytes, "#!AMR", 5) == 0) ||
+                                         [message.voicePath.lowercaseString hasSuffix:@".amr"];
+                        if (isAmrData) {
+                            NSString *uuid = [[NSUUID UUID] UUIDString];
+                            NSString *tempPath = [NSTemporaryDirectory() stringByAppendingPathComponent:[NSString stringWithFormat:@"mq_temp_%@.amr", uuid]];
                             BOOL createSuccess = [[NSFileManager defaultManager] createFileAtPath:tempPath contents:mediaData attributes:nil];
-                            if (!createSuccess) {
-                                NSLog(@"failed to create file");
+                            if (createSuccess) {
+                                NSString *wavPath = [NSTemporaryDirectory() stringByAppendingPathComponent:[NSString stringWithFormat:@"mq_temp_%@.wav", uuid]];
+                                [MEIQIA_VoiceConverter amrToWav:tempPath wavSavePath:wavPath];
+                                NSData *decodedWav = [NSData dataWithContentsOfFile:wavPath];
+                                if (decodedWav.length > 0) {
+                                    mediaData = decodedWav;
+                                }
+                                [[NSFileManager defaultManager] removeItemAtPath:tempPath error:nil];
+                                [[NSFileManager defaultManager] removeItemAtPath:wavPath error:nil];
                             }
-                            NSString *wavPath = [NSString stringWithFormat:@"%@wav", tempPath];
-                            [MEIQIA_VoiceConverter amrToWav:tempPath wavSavePath:wavPath];
-                            mediaData = [NSData dataWithContentsOfFile:wavPath];
-                            BOOL removeSuccess = [[NSFileManager defaultManager] removeItemAtPath:tempPath error:nil];
-                            if (!removeSuccess) {
-                                NSLog(@"failed to remove file");
-                            }
-                            [[NSFileManager defaultManager] removeItemAtPath:wavPath error:nil];
                         }
                         self.voiceData = mediaData;
-                        voiceTimeInterval = [MQChatFileUtil getAudioDurationWithData:mediaData];
+                        self->voiceTimeInterval = [MQChatFileUtil getAudioDurationWithData:mediaData];
                         [self setModelsWithMessage:message cellWidth:cellWidth isLoadVoiceSuccess:true];
                     } else {
                         [self setModelsWithMessage:message cellWidth:cellWidth isLoadVoiceSuccess:false];
@@ -290,7 +292,7 @@ static CGFloat const kMQCellVoiceNotPlayPointViewDiameter = 8.0;
     if (!isLoadVoiceSuccess) {
         self.voiceData = [[NSData alloc] init];
     }
-    self.voiceDuration = ceilf((CGFloat)voiceTimeInterval);
+    self.voiceDuration = voiceTimeInterval > 0 ? MAX(1, (NSInteger)llround(voiceTimeInterval)) : 0;
     //语音图片size
     UIImage *voiceImage;
     if (message.fromType == MQChatMessageOutgoing) {
@@ -308,8 +310,9 @@ static CGFloat const kMQCellVoiceNotPlayPointViewDiameter = 8.0;
     CGFloat bubbleWidth = maxBubbleWidth;
     //    if (self.voiceDuration < [MQChatViewConfig sharedConfig].maxVoiceDuration * 2) {
     CGFloat upWidth = floor(cellWidth / 4);   //根据语音时间来递增的基准
-    CGFloat voiceWidthScale = self.voiceDuration / [MQChatViewConfig sharedConfig].maxVoiceDuration;
-    bubbleWidth = floor(upWidth*voiceWidthScale) + floor(cellWidth/4);
+    CGFloat maxVoiceDur = [MQChatViewConfig sharedConfig].maxVoiceDuration > 0 ? [MQChatViewConfig sharedConfig].maxVoiceDuration : 60.0;
+    CGFloat voiceWidthScale = MIN(1.0, self.voiceDuration / maxVoiceDur);
+    bubbleWidth = MIN(maxBubbleWidth, floor(upWidth*voiceWidthScale) + floor(cellWidth/4));
     //    } else {
     //        NSAssert(NO, @"语音超过最大时长！");
     //    }
@@ -458,7 +461,7 @@ static CGFloat const kMQCellVoiceNotPlayPointViewDiameter = 8.0;
     
     //语音图片size
     UIImage *voiceImage;
-    if (self.cellFromType == MQChatMessageOutgoing) {
+    if (self.cellFromType == MQChatCellOutgoing) {
         voiceImage = self.isLoadVoiceSuccess ? [MQAssetUtil voiceAnimationGreen3] : [MQAssetUtil voiceAnimationGreenError];
     } else {
         voiceImage = self.isLoadVoiceSuccess ? [MQAssetUtil voiceAnimationGray3] : [MQAssetUtil voiceAnimationGrayError];
@@ -473,8 +476,9 @@ static CGFloat const kMQCellVoiceNotPlayPointViewDiameter = 8.0;
     CGFloat bubbleWidth = maxBubbleWidth;
     //    if (self.voiceDuration < [MQChatViewConfig sharedConfig].maxVoiceDuration * 2) {
     CGFloat upWidth = floor(cellWidth / 4);   //根据语音时间来递增的基准
-    CGFloat voiceWidthScale = self.voiceDuration / [MQChatViewConfig sharedConfig].maxVoiceDuration;
-    bubbleWidth = floor(upWidth*voiceWidthScale) + floor(cellWidth/4);
+    CGFloat maxVoiceDur = [MQChatViewConfig sharedConfig].maxVoiceDuration > 0 ? [MQChatViewConfig sharedConfig].maxVoiceDuration : 60.0;
+    CGFloat voiceWidthScale = MIN(1.0, self.voiceDuration / maxVoiceDur);
+    bubbleWidth = MIN(maxBubbleWidth, floor(upWidth*voiceWidthScale) + floor(cellWidth/4));
     //    } else {
     //        NSAssert(NO, @"语音超过最大时长！");
     //    }
@@ -488,7 +492,7 @@ static CGFloat const kMQCellVoiceNotPlayPointViewDiameter = 8.0;
     if ([MQChatViewConfig sharedConfig].incomingBubbleColor) {
         bubbleImage = [MQImageUtil convertImageColorWithImage:bubbleImage toColor:[MQChatViewConfig sharedConfig].incomingBubbleColor];
     }
-    if (self.cellFromType == MQChatMessageOutgoing) {
+    if (self.cellFromType == MQChatCellOutgoing) {
         //发送出去的消息
         self.cellFromType = MQChatCellOutgoing;
         bubbleImage = [MQChatViewConfig sharedConfig].outgoingBubbleImage;

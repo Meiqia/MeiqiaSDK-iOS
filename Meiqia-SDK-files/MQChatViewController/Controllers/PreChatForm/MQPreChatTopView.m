@@ -7,13 +7,12 @@
 //
 
 #import "MQPreChatTopView.h"
-#import "MQTTTAttributedLabel.h"
 #import "MQStringSizeUtil.h"
 #import "MQEmbededWebView.h"
+#import "MQChatViewConfig.h"
 
-@interface MQPreChatTopView()<MQTTTAttributedLabelDelegate>
+@interface MQPreChatTopView()
 
-//@property (nonatomic, strong) MQTTTAttributedLabel * attributedLabel;
 @property (nonatomic, strong) MQEmbededWebView *contentWebView;
 @property (nonatomic, assign) CGFloat cacheMaxWidth;
 @property (nonatomic, assign) CGFloat cacheContentHeight;
@@ -29,17 +28,7 @@
         self.content = text;
         self.cacheContentHeight = [MQStringSizeUtil getHeightForAttributedText:[self getAttributedText] textWidth:maxWidth];
         
-//        self.attributedLabel = [[MQTTTAttributedLabel alloc] initWithFrame:CGRectMake(0, 0, maxWidth, self.cacheContentHeight)];
-//        self.attributedLabel.enabledTextCheckingTypes = NSTextCheckingTypeLink | NSTextCheckingTypePhoneNumber;
-//        self.attributedLabel.delegate = self;
-//        self.attributedLabel.numberOfLines = 0;
-//        self.attributedLabel.textAlignment = NSTextAlignmentLeft;
-//        self.attributedLabel.userInteractionEnabled = YES;
-//        self.attributedLabel.backgroundColor = [UIColor clearColor];
-//        [self.attributedLabel setText:[self getAttributedText]];
-//        [self addSubview:self.attributedLabel];
-        
-        NSString *htmlStr = [NSString stringWithFormat:@"<head><style>img{width:%f !important;height:auto}p{font-size:%dpx}</style></head>%@", maxWidth, 14, text];
+        NSString *htmlStr = [NSString stringWithFormat:@"<head><style>img{width:%f !important;height:auto}p{font-size:%dpx}ol,ul{padding-left:0;padding-inline-start:0;list-style-position:inside;margin:4px 0}li>p{display:inline;margin:0}</style></head>%@", maxWidth, 14, text];
         
         [self addSubview:self.contentWebView];
         [self.contentWebView loadHTML:htmlStr WithCompletion:^(CGFloat height) {
@@ -47,44 +36,19 @@
         self.contentWebView.frame = CGRectMake(0, 0, maxWidth, self.cacheContentHeight);
         
         [self.contentWebView setTappedLink:^(NSURL *url) {
-            if ([url.absoluteString rangeOfString:@"://"].location == NSNotFound) {
-                if ([url.absoluteString rangeOfString:@"tel:"].location != NSNotFound) {
-                    NSString *path = [url.absoluteString stringByReplacingOccurrencesOfString:@"tel:" withString:@"tel://"];
-                    [[UIApplication sharedApplication] openURL:[NSURL URLWithString:path] options:@{} completionHandler:nil];
-                } else {
-                    [[UIApplication sharedApplication] openURL:[NSURL URLWithString:[NSString stringWithFormat:@"https://%@", url.absoluteString]] options:@{} completionHandler:nil];
-                }
-            } else {
-                [[UIApplication sharedApplication] openURL:url];
-            }
+            [[MQChatViewConfig sharedConfig] handleWebLinkTapWithURL:url messageId:nil];
         }];
     }
     return self;
 }
 
 - (NSAttributedString *)getAttributedText {
-    NSString *str = [NSString stringWithFormat:@"<head><style>img{width:%f !important;height:auto}p{font-size:%dpx}</style></head>%@", self.cacheMaxWidth, 14, self.content];
+    NSString *str = [NSString stringWithFormat:@"<head><style>img{width:%f !important;height:auto}p{font-size:%dpx}ol,ul{padding-left:0;padding-inline-start:0;list-style-position:inside;margin:4px 0}li>p{display:inline;margin:0}</style></head>%@", self.cacheMaxWidth, 14, self.content];
     return [[NSAttributedString alloc] initWithData:[str dataUsingEncoding:NSUnicodeStringEncoding] options:@{NSDocumentTypeDocumentAttribute:NSHTMLTextDocumentType} documentAttributes:nil error:nil];
 }
 
 - (CGFloat)getTopViewHeight {
     return self.cacheContentHeight;
-}
-
-#pragma MQTTTAttributedLabelDelegate 点击事件
-
-- (void)attributedLabel:(MQTTTAttributedLabel *)label didSelectLinkWithURL:(NSURL *)url {
-    
-    NSString *urlStr = [url absoluteString];
-    if ([urlStr rangeOfString:@"://"].location == NSNotFound) {
-        [[UIApplication sharedApplication] openURL:[NSURL URLWithString:[NSString stringWithFormat:@"http://%@", urlStr]] options:@{} completionHandler:nil];
-    } else {
-        [[UIApplication sharedApplication] openURL:[NSURL URLWithString:urlStr] options:@{} completionHandler:nil];
-    }
-}
-
-- (void)attributedLabel:(MQTTTAttributedLabel *)label didSelectLinkWithPhoneNumber:(NSString *)phoneNumber {
-    [[UIApplication sharedApplication] openURL:[NSURL URLWithString:[NSString stringWithFormat:@"tel://%@", phoneNumber]] options:@{} completionHandler:nil];
 }
 
 - (MQEmbededWebView *)contentWebView {

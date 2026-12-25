@@ -28,4 +28,8 @@
 
 - (void)changeVolumeLayerDiameter:(CGFloat)dia;
 
+- (void)syncRecordStartTime;
+
+- (void)reUI;
+
 @end

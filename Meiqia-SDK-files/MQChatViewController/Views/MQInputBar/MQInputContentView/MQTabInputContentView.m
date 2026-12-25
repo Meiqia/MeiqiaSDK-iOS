@@ -11,7 +11,6 @@
 
 @implementation MQTabInputContentView
 {
-    CALayer *topBoder;
     UIView *tabBackgroud;
 }
 
@@ -19,20 +18,16 @@
 {
     self = [super initWithFrame:frame];
     if (self) {
-        self.textField = [[MEIQIA_HPGrowingTextView alloc] initWithFrame:CGRectMake(0, 1, self.frame.size.width, self.frame.size.height)];
+        self.textField = [[MQGrowingTextView alloc] initWithFrame:CGRectMake(0, 1, self.frame.size.width, self.frame.size.height)];
         self.textField.placeholder = [MQBundleUtil localizedStringForKey:@"input_content"];
 
         self.textField.font = [UIFont systemFontOfSize:15];
         self.textField.maxNumberOfLines = 8;
         self.textField.returnKeyType = UIReturnKeySend;
-        self.textField.delegate = (id)self;
+        self.textField.delegate = self;
         self.textField.backgroundColor = [UIColor whiteColor];
         self.textField.textColor = [UIColor blackColor];
         [self addSubview:self.textField];
-
-        topBoder = [CALayer layer];
-        topBoder.backgroundColor = [UIColor colorWithRed:198/255.0 green:203/255.0 blue:208/255.0 alpha:1].CGColor;
-        [self.layer addSublayer:topBoder];
         
         tabBackgroud = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 0, 0)];
         tabBackgroud.backgroundColor = [UIColor colorWithRed:248/255.0 green:248/255.0 blue:253/255.0 alpha:1];
@@ -50,11 +45,16 @@
     }
 }
 
--(void)setNeedsLayout
+- (void)layoutSubviews
 {
-    [super setNeedsLayout];
+    [super layoutSubviews];
 
-    topBoder.frame = CGRectMake(0, 0, self.frame.size.width, 1);
+    if (self.bounds.size.width > 0 && fabs(self.textField.frame.size.width - self.bounds.size.width) > 0.5) {
+        CGRect tfFrame = self.textField.frame;
+        tfFrame.size.width = self.bounds.size.width;
+        self.textField.frame = tfFrame;
+        [self.textField refreshHeight];
+    }
 }
 
 - (BOOL)textFieldShouldReturn:(UITextField *)textField
@@ -103,22 +103,22 @@
     self.textField.inputView = inputview;
 }
 
-#pragma make - HPGrowingTextViewDelegate
-- (void)growingTextView:(MEIQIA_HPGrowingTextView *)growingTextView didChangeHeight:(float)height
+#pragma mark - MQGrowingTextViewDelegate
+- (void)growingTextView:(MQGrowingTextView *)growingTextView didChangeHeight:(CGFloat)height
 {
     if (self.layoutDelegate && [self.layoutDelegate respondsToSelector:@selector(inputContentView:didChangeHeight:)]) {
         [self.layoutDelegate inputContentView:self didChangeHeight:self.textField.frame.size.height];
     }
 }
 
-- (void)growingTextView:(MEIQIA_HPGrowingTextView *)growingTextView willChangeHeight:(float)height
+- (void)growingTextView:(MQGrowingTextView *)growingTextView willChangeHeight:(CGFloat)height
 {
     if (self.layoutDelegate && [self.layoutDelegate respondsToSelector:@selector(inputContentView:willChangeHeight:)]) {
         [self.layoutDelegate inputContentView:self willChangeHeight:height];
     }
 }
 
-- (BOOL)growingTextViewShouldReturn:(MEIQIA_HPGrowingTextView *)growingTextView
+- (BOOL)growingTextViewShouldReturn:(MQGrowingTextView *)growingTextView
 {
     if ([growingTextView.text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet].length > 0) {
         if (self.delegate && [self.delegate respondsToSelector:@selector(inputContentViewShouldReturn:content:userObject:)]) {
@@ -132,7 +132,7 @@
     return YES;
 }
 
-- (BOOL)growingTextViewShouldBeginEditing:(MEIQIA_HPGrowingTextView *)growingTextView
+- (BOOL)growingTextViewShouldBeginEditing:(MQGrowingTextView *)growingTextView
 {
     if (self.delegate && [self.delegate respondsToSelector:@selector(inputContentViewShouldBeginEditing:)]) {
         return [self.delegate inputContentViewShouldBeginEditing:self];
@@ -141,7 +141,7 @@
     }
 }
 
-- (void)growingTextViewDidChangeSelection:(MEIQIA_HPGrowingTextView *)growingTextView {
+- (void)growingTextViewDidChangeSelection:(MQGrowingTextView *)growingTextView {
     if ([self.delegate respondsToSelector:@selector(inputContentTextDidChange:)]) {
         [self.delegate inputContentTextDidChange:growingTextView.text];
     }

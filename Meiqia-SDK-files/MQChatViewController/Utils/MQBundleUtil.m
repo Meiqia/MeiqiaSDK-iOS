@@ -17,9 +17,22 @@
 + (NSBundle *)assetBundle
 {
     static NSBundle *resourceBundle = nil;
-    if (resourceBundle == nil) {
-        resourceBundle = [NSBundle bundleWithPath:[[NSBundle bundleForClass:[MQChatViewController class]] pathForResource:@"MQChatViewAsset" ofType:@"bundle"]];
-    }
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        NSString *bundlePath = nil;
+#ifdef SWIFTPM_MODULE_BUNDLE
+        bundlePath = [SWIFTPM_MODULE_BUNDLE pathForResource:@"MQChatViewAsset" ofType:@"bundle"];
+#endif
+        if (!bundlePath) {
+            bundlePath = [[NSBundle bundleForClass:[MQChatViewController class]] pathForResource:@"MQChatViewAsset" ofType:@"bundle"];
+        }
+        if (!bundlePath) {
+            bundlePath = [[NSBundle mainBundle] pathForResource:@"MQChatViewAsset" ofType:@"bundle"];
+        }
+        if (bundlePath) {
+            resourceBundle = [NSBundle bundleWithPath:bundlePath];
+        }
+    });
     return resourceBundle;
 }
 

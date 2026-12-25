@@ -10,9 +10,11 @@
 
 @implementation UIViewController(MQOrientationFix)
 
+#if __IPHONE_OS_VERSION_MAX_ALLOWED < 160000
 - (BOOL)shouldAutorotate {
     return [self supportsLandscape] && [self supportsPortait];
 }
+#endif
 
 - (UIInterfaceOrientationMask)supportedInterfaceOrientations {
     UIInterfaceOrientationMask supportedOrientation = 0;
@@ -29,7 +31,17 @@
 }
 
 - (UIInterfaceOrientation)preferredInterfaceOrientationForPresentation {
-    return [UIApplication sharedApplication].statusBarOrientation;
+    UIWindowScene *windowScene = self.viewIfLoaded.window.windowScene;
+    if (!windowScene) {
+        for (UIScene *scene in [UIApplication sharedApplication].connectedScenes) {
+            if ([scene isKindOfClass:[UIWindowScene class]]) {
+                windowScene = (UIWindowScene *)scene;
+                break;
+            }
+        }
+    }
+    UIInterfaceOrientation orientation = windowScene ? windowScene.interfaceOrientation : UIInterfaceOrientationPortrait;
+    return orientation != UIInterfaceOrientationUnknown ? orientation : UIInterfaceOrientationPortrait;
 }
 
 #pragma mark - private

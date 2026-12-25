@@ -14,7 +14,6 @@
 #import <UIKit/UIKit.h>
 #import "MQChatViewConfig.h"
 #import "MQImageUtil.h"
-#import "MQTTTAttributedLabel.h"
 #import "MQChatEmojize.h"
 #import "MQServiceToViewInterface.h"
 
@@ -204,9 +203,9 @@ static CGFloat const kMQBotAnswerEvaluateBubbleMinWidth = 144.0;
                                 NSFontAttributeName : [UIFont systemFontOfSize:kMQCellTextFontSize]
                                 }];
         if (message.fromType == MQChatMessageOutgoing) {
-            [contentAttributes setObject:(__bridge id)[MQChatViewConfig sharedConfig].outgoingMsgTextColor.CGColor forKey:(__bridge id)kCTForegroundColorAttributeName];
+            contentAttributes[NSForegroundColorAttributeName] = [MQChatViewConfig sharedConfig].outgoingMsgTextColor;
         } else {
-            [contentAttributes setObject:(__bridge id)[MQChatViewConfig sharedConfig].incomingMsgTextColor.CGColor forKey:(__bridge id)kCTForegroundColorAttributeName];
+            contentAttributes[NSForegroundColorAttributeName] = [MQChatViewConfig sharedConfig].incomingMsgTextColor;
         }
         self.cellTextAttributes = [[NSDictionary alloc] initWithDictionary:contentAttributes];
         self.cellText = [[NSAttributedString alloc] initWithString:message.content ?: @"" attributes:self.cellTextAttributes];
@@ -473,7 +472,7 @@ static CGFloat const kMQBotAnswerEvaluateBubbleMinWidth = 144.0;
     if ([MQChatViewConfig sharedConfig].incomingBubbleColor) {
         bubbleImage = [MQImageUtil convertImageColorWithImage:bubbleImage toColor:[MQChatViewConfig sharedConfig].incomingBubbleColor];
     }
-    if (self.cellFromType == MQChatMessageOutgoing) {
+    if (self.cellFromType == MQChatCellOutgoing) {
         //发送出去的消息
         bubbleImage = [MQChatViewConfig sharedConfig].outgoingBubbleImage;
         if ([MQChatViewConfig sharedConfig].outgoingBubbleColor) {

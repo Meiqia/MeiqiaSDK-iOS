@@ -227,15 +227,18 @@ static CGFloat const kMQCellBubbleToImageSpacing = 12.0;
                 }
             }
         }
-        weakSelf.progressBlock(progress);
+        if (weakSelf.progressBlock) {
+            weakSelf.progressBlock(progress);
+        }
     } completion:^(NSData *mediaData, NSError *error) {
         if (mediaData) {
             NSString *mediaPath = [MQChatFileUtil getVideoCachePathWithServerUrl:weakSelf.videoServerPath];
-            if (![MQChatFileUtil fileExistsAtPath:mediaPath isDirectory:NO]) {
+            if (mediaPath.length > 0 && ![MQChatFileUtil fileExistsAtPath:mediaPath isDirectory:NO]) {
                 [[NSFileManager defaultManager] createFileAtPath:mediaPath contents:mediaData attributes:nil];
             }
+            weakSelf.videoPath = mediaPath;
             weakSelf.message.videoPath = mediaPath;
-            if (!weakSelf.isDownloading) {
+            if (!weakSelf.isDownloading && completion) {
                 completion(mediaPath);
             }
         } else {
@@ -381,7 +384,14 @@ static CGFloat const kMQCellBubbleToImageSpacing = 12.0;
 }
 
 - (void)updateMediaServerPath:(NSString *)serverPath {
-    self.videoPath = [MQChatFileUtil getVideoCachePathWithServerUrl:serverPath];
+    if (serverPath.length == 0) {
+        return;
+    }
+    self.videoServerPath = serverPath;
+    self.message.videoUrl = serverPath;
+    NSString *cachePath = [MQChatFileUtil getVideoCachePathWithServerUrl:serverPath];
+    self.videoPath = cachePath;
+    self.message.videoPath = cachePath;
 }
 
 @end

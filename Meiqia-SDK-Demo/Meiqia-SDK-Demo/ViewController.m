@@ -16,11 +16,19 @@
 #import "MQAssetUtil.h"
 #import "MQImageUtil.h"
 #import "MQToast.h"
+#import "AppDelegate.h"
+#import "MQProductCardMessage.h"
 
 #import "MQMessageFormInputModel.h"
 #import "MQMessageFormViewManager.h"
 
 #import <MeiQiaSDK/MQManager.h>
+
+#import "MQManagerAPITestViewController.h"
+
+#import "MQWebViewViewController.h"
+
+#define AgentIDInTest @""
 @interface ViewController ()
 @property (nonatomic, strong) NSNumber *unreadMessagesCount;
 
@@ -39,28 +47,65 @@ static CGFloat const kMQButtonToBottomSpacing   = 128.0;
 - (void)viewDidLoad {
     [super viewDidLoad];
     
+    self.view.backgroundColor = UIColor.whiteColor;
+    
     deviceFrame = [MQChatDeviceUtil getDeviceFrameRect:self];
     buttonWidth = deviceFrame.size.width / 2;
     self.navigationItem.title = @"美洽 SDK";
     
     [self initAppIcon];
     [self initFunctionButtons];
+    
 }
+
+
 #pragma mark  集成第五步: 跳转到聊天界面
 
 - (void)pushToMeiqiaVC:(UIButton *)button {
+    
+//    MQChatViewManager *chatViewManager = [[MQChatViewManager alloc] init];
+//    MQChatViewStyle *aStyle = [chatViewManager chatViewStyle];
+//    [aStyle setEnableRoundAvatar:YES];
+//    aStyle.backgroundColor = UIColor.blackColor;
+//    aStyle.navBarColor = UIColor.redColor;
+//    aStyle.navBarTintColor = UIColor.blueColor;
+//    aStyle.navTitleColor = UIColor.whiteColor;
+//    [aStyle setNavBackButtonImage:[UIImage imageNamed:@"sx_left"]];
+//    aStyle.incomingBubbleColor = UIColor.yellowColor;
+//    aStyle.outgoingBubbleColor = UIColor.blueColor;
+//    aStyle.incomingMsgTextColor = UIColor.orangeColor;
+//    aStyle.outgoingMsgTextColor = UIColor.purpleColor;
+//    aStyle.statusBarStyle = UIStatusBarStyleLightContent;
+////    NSDictionary* clientCustomizedAttrs = @{
+////                                            @"name"        : userTool.user.name,
+////                                            @"avatar"      : userTool.user.headImage,
+////                                            @"gender"      : userTool.user.sex,
+////                                            @"tel"         : userTool.user.phone
+////                                            };
+////    [chatViewManager setClientInfo:clientCustomizedAttrs override:YES];
+////    if (kSelfUserId!=0){
+////        [chatViewManager setLoginCustomizedId:[NSString stringWithFormat:@"%d",kSelfUserId]];
+////    }
+//    [chatViewManager z:self];
+    
+    
 #pragma mark 总之, 要自定义UI层  请参考 MQChatViewStyle.h类中的相关的方法 ,要修改逻辑相关的 请参考MQChatViewManager.h中相关的方法
     
 #pragma mark  最简单的集成方法: 全部使用meiqia的,  不做任何自定义UI.
     MQChatViewManager *chatViewManager = [[MQChatViewManager alloc] init];
+    [chatViewManager setClientInfo:@{@"tel":@"18233598478",@"qq":@"484568756",@"email":@"4554455788@qq.com"} override:YES];
     [chatViewManager pushMQChatViewControllerInViewController:self];
+    
 //
 #pragma mark  觉得返回按钮系统的太丑 想自定义 采用下面的方法
 //    MQChatViewManager *chatViewManager = [[MQChatViewManager alloc] init];
 //    MQChatViewStyle *aStyle = [chatViewManager chatViewStyle];
-////    [aStyle setNavBarTintColor:[UIColor blueColor]];
+//    [chatViewManager setChatViewStyle:[MQChatViewStyle darkStyle]];
+//    [aStyle setNavBarTintColor:[UIColor blueColor]];
+//    [aStyle setNavBarColor:[UIColor redColor]];
+////    aStyle.backgroundColor = UIColor.blackColor;
 //    [aStyle setNavBackButtonImage:[UIImage imageNamed:@"meiqia-icon"]];
-//    [chatViewManager pushMQChatViewControllerInViewController:self];
+//    [chatViewManager presentMQChatViewControllerInViewController:self];
 #pragma mark 觉得头像 方形不好看 ,设置为圆形.
 //    MQChatViewManager *chatViewManager = [[MQChatViewManager alloc] init];
 //    MQChatViewStyle *aStyle = [chatViewManager chatViewStyle];
@@ -84,13 +129,15 @@ static CGFloat const kMQButtonToBottomSpacing   = 128.0;
 
 #pragma mark 预发送消息
 //    MQChatViewManager *chatViewManager = [[MQChatViewManager alloc] init];
-//    //    [chatViewManager setPreSendMessages: @[@"我想咨询的订单号：【1705045496811】"]];
-//    //     发送商品卡片
+////    [chatViewManager setPreSendMessages: @[@"我想咨询的订单号：【1705045496811】"]];
+////     发送商品卡片
 //    MQProductCardMessage *productCard = [[MQProductCardMessage alloc] initWithPictureUrl:@"https://file.pisen.com.cn/QJW3C1000WEB/Product/201701/16305409655404.jpg" title:@"商品的title" description:@"这件商品的描述内容，想怎么写就怎么写，哎呦，就是这么嗨！！！！" productUrl:@"https://meiqia.com" andSalesCount:100];
 //    [chatViewManager setPreSendMessages: @[productCard]];
-//    // 自定义商品卡片响应事件
-//    [chatViewManager didTapProductCard:^(NSString *productUrl) {
-//        NSLog(@"点击商品卡片的链接：%@",productUrl);
+//    [chatViewManager setProductCardTapCallback:^(MQProductCardMessage *productCard) {
+//        NSLog(@"点击商品卡片: title=%@, url=%@, payload=%@", productCard.title, productCard.productUrl, [productCard cardDictionary]);
+//    }];
+//    [chatViewManager setLinkTapCallback:^(NSString *url) {
+//        NSLog(@"点击消息链接: url=%@", url);
 //    }];
 //    [chatViewManager pushMQChatViewControllerInViewController:self];
     
@@ -170,11 +217,23 @@ static CGFloat const kMQButtonToBottomSpacing   = 128.0;
     [basicFunctionBtn addTarget:self action:@selector(pushToMeiqiaVC:) forControlEvents:UIControlEventTouchUpInside];
     [presentFunctionBtn addTarget:self action:@selector(presentMeiqiaVC:) forControlEvents:UIControlEventTouchUpInside];
     
+    UIButton *webViewBtn = [UIButton buttonWithType:UIButtonTypeCustom];
+    webViewBtn.frame = CGRectMake(devFunctionBtn.frame.origin.x, devFunctionBtn.frame.origin.y + devFunctionBtn.frame.size.height + kMQButtonVerticalSpacing, buttonWidth, kMQButtonHeight);
+    webViewBtn.backgroundColor = devFunctionBtn.backgroundColor;
+    [webViewBtn setTitle:@"聊天链接" forState:UIControlStateNormal];
+    [webViewBtn addTarget:self action:@selector(gotoWebView) forControlEvents:UIControlEventTouchUpInside];
+    [self.view addSubview:webViewBtn];
+    
 }
+
+- (void)gotoWebView {
+    MQWebViewViewController *vc = [[MQWebViewViewController alloc]init];
+    [self presentViewController:vc animated:YES completion:nil];
+}
+
 - (void)didReceiveMemoryWarning {
     [super didReceiveMemoryWarning];
 }
-
 
 
 @end

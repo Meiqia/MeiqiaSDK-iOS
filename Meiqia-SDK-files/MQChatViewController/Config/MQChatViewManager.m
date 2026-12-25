@@ -557,6 +557,14 @@
     chatViewConfig.localizedLanguageStr = language;
 }
 
+- (void)setLinkTapCallback:(void (^)(NSString *))callback {
+    chatViewConfig.linkTapCallback = callback;
+}
+
+- (void)setProductCardTapCallback:(void (^)(MQProductCardMessage *))callback {
+    chatViewConfig.productCardTapCallback = callback;
+}
+
 - (void)didTapProductCard:(void (^)(NSString *))callBack {
     chatViewConfig.productCardCallBack = callBack;
 }

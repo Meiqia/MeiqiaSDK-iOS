@@ -1,0 +1,1 @@
+../MQChatViewController/TableCells/CellModel/MQBotMenuAnswerCellModel.h

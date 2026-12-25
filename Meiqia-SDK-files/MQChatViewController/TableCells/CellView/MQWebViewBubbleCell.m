@@ -75,18 +75,9 @@
     cellModel.contentWebView.scrollView.zoomScale = 1.0;
     cellModel.contentWebView.scrollView.contentSize = CGSizeMake(0, 0);
     
+    NSString *currentMessageId = [cellModel getCellMessageId];
     [cellModel.contentWebView setTappedLink:^(NSURL *url) {
-        if ([url.absoluteString rangeOfString:@"://"].location == NSNotFound) {
-            if ([url.absoluteString rangeOfString:@"tel:"].location != NSNotFound) {
-                // 和后台预定的是 tel:182xxxxxxxxx
-                NSString *path = [url.absoluteString stringByReplacingOccurrencesOfString:@"tel:" withString:@"tel://"];
-                [[UIApplication sharedApplication] openURL:[NSURL URLWithString:path] options:@{} completionHandler:nil];
-            } else {
-                [[UIApplication sharedApplication] openURL:[NSURL URLWithString:[NSString stringWithFormat:@"https://%@", url.absoluteString]] options:@{} completionHandler:nil];
-            }
-        } else {
-            [[UIApplication sharedApplication] openURL:url options:@{} completionHandler:nil];
-        }
+        [[MQChatViewConfig sharedConfig] handleWebLinkTapWithURL:url messageId:currentMessageId];
     }];
     
     if (cellModel.cacheTagListView) {
@@ -114,11 +105,7 @@
                     [[UIApplication sharedApplication] openURL:[NSURL URLWithString:[NSString stringWithFormat:@"tel://%@", model.value]] options:@{} completionHandler:nil];
                     break;
                 case MQMessageBottomTagTypeLink:
-                    if ([model.value rangeOfString:@"://"].location == NSNotFound) {
-                        [[UIApplication sharedApplication] openURL:[NSURL URLWithString:[NSString stringWithFormat:@"http://%@", model.value]] options:@{} completionHandler:nil];
-                    } else {
-                        [[UIApplication sharedApplication] openURL:[NSURL URLWithString:model.value] options:@{} completionHandler:nil];
-                    }
+                    [[MQChatViewConfig sharedConfig] handleBottomTagLinkTapWithValue:model.value messageId:[weakTempModel getCellMessageId]];
                     break;
                 default:
                     break;

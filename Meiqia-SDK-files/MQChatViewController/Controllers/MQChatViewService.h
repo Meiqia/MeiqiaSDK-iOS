@@ -243,6 +243,16 @@
 - (void)dismissingChatViewController;
 
 /**
+ * 当前是否存在尚未完成切换的目标访客账号（customizedId 或 MQClientId）
+ */
+- (BOOL)hasPendingClientSwitch;
+
+/**
+ * 若当前无待切换账号，立即将当前访客消息全部标记为已读并推进已读水位线
+ */
+- (void)markCurrentClientMessagesAsReadIfNeeded;
+
+/**
  *  获取之前的输入文字
  */
 - (NSString *)getPreviousInputtingText;

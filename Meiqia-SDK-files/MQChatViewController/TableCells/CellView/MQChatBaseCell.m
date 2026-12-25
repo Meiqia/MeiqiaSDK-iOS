@@ -38,13 +38,14 @@
     NSAssert(NO, @"MQChatBaseCell的子类没有实现updateCellWithCellModel的协议方法");
 }
 
-#pragma 显示menu的方法
+#pragma mark - 显示menu的方法
 - (void)showMenuControllerInView:(UIView *)inView
                       targetRect:(CGRect)targetRect
                    menuItemsName:(NSDictionary *)menuItemsName
 {
     [self becomeFirstResponder];
-    //判断menuItem都有哪些
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
     NSMutableArray *menuItems = [[NSMutableArray alloc] init];
     if ([menuItemsName[@"textCopy"] isKindOfClass:[NSString class]]) {
         copiedText = menuItemsName[@"textCopy"];
@@ -64,9 +65,8 @@
     }
     UIMenuController *menu = [UIMenuController sharedMenuController];
     [menu setMenuItems:menuItems];
-    [menu setTargetRect:targetRect inView:inView];
-    [menu setMenuVisible:YES animated:YES];
-    
+    [menu showMenuFromView:inView rect:targetRect];
+#pragma clang diagnostic pop
 }
 
 
@@ -124,7 +124,7 @@ didFinishSavingWithError:(NSError *)error
         [self.chatCellDelegate showToastViewInCell:self toastText:[MQBundleUtil localizedStringForKey:@"save_video_downloading"]];
         __weak typeof(self) weakSelf = self;
         dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
-            NSString *encodedUrlStr = [copiedVideoServerPath stringByAddingPercentEncodingWithAllowedCharacters:[NSCharacterSet URLQueryAllowedCharacterSet]];
+            NSString *encodedUrlStr = [self->copiedVideoServerPath stringByAddingPercentEncodingWithAllowedCharacters:[NSCharacterSet URLQueryAllowedCharacterSet]];
             NSURL *videoURL = [NSURL URLWithString:encodedUrlStr];
             NSData *videoData = [NSData dataWithContentsOfURL:videoURL];
             dispatch_async(dispatch_get_main_queue(), ^{

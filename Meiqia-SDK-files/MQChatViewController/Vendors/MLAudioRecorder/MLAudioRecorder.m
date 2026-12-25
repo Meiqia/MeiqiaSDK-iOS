@@ -83,7 +83,10 @@ void inputBufferHandler(void *inUserData, AudioQueueRef inAQ, AudioQueueBufferRe
 {
     MLAudioRecorder *recorder = (__bridge MLAudioRecorder*)inUserData;
     
-    if (inNumPackets > 0) {
+    if (inNumPackets == 0 && recorder->_recordFormat.mBytesPerPacket != 0) {
+        inNumPackets = inBuffer->mAudioDataByteSize / recorder->_recordFormat.mBytesPerPacket;
+    }
+    if (inBuffer->mAudioDataByteSize > 0) {
         NSData *pcmData = [[NSData alloc]initWithBytes:inBuffer->mAudioData length:inBuffer->mAudioDataByteSize];
         if (pcmData&&pcmData.length>0) {
             //在后台串行队列中去处理文件写入
@@ -181,10 +184,9 @@ void inputBufferHandler(void *inUserData, AudioQueueRef inAQ, AudioQueueBufferRe
         IfAudioQueueErrorPostAndReturn(AudioQueueEnqueueBuffer(_audioQueue, _audioBuffers[i], 0, NULL),@"为音频输入队列缓冲区做准备失败");
     }
     
-    // 开始录音
-    IfAudioQueueErrorPostAndReturn(AudioQueueStart(_audioQueue, NULL),@"开始音频输入队列失败");
-    
+    // 开始录音（先标记 isRecording，避免 AudioQueueStart 返回前回调触发导致缓冲区未重新入队）
     self.isRecording = YES;
+    IfAudioQueueErrorPostAndReturn(AudioQueueStart(_audioQueue, NULL),@"开始音频输入队列失败");
 }
 
 - (void)stopRecording
@@ -195,6 +197,7 @@ void inputBufferHandler(void *inUserData, AudioQueueRef inAQ, AudioQueueBufferRe
         //停止录音队列和移除缓冲区,以及关闭session，这里无需考虑成功与否
         AudioQueueStop(_audioQueue, true);
         AudioQueueDispose(_audioQueue, true);
+        _audioQueue = NULL;
         
         if (!self.keepSessionActive) {
             [[AVAudioSession sharedInstance] setActive:NO withOptions:AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation error:nil];
@@ -261,8 +264,11 @@ void inputBufferHandler(void *inUserData, AudioQueueRef inAQ, AudioQueueBufferRe
     //关闭可能还未关闭的东西,无需考虑结果
     self.isRecording = NO;
     
-    AudioQueueStop(_audioQueue, true);
-    AudioQueueDispose(_audioQueue, true);
+    if (_audioQueue) {
+        AudioQueueStop(_audioQueue, true);
+        AudioQueueDispose(_audioQueue, true);
+        _audioQueue = NULL;
+    }
     
     if (!self.keepSessionActive) {
         [[AVAudioSession sharedInstance] setActive:NO withOptions:AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation error:nil];

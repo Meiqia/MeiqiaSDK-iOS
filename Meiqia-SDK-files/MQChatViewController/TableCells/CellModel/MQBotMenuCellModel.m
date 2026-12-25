@@ -14,7 +14,6 @@
 #import <UIKit/UIKit.h>
 #import "MQChatViewConfig.h"
 #import "MQImageUtil.h"
-#import "MQTTTAttributedLabel.h"
 #import "MQChatEmojize.h"
 #import "MQServiceToViewInterface.h"
 #import "MQBundleUtil.h"
@@ -168,13 +167,13 @@
                NSFontAttributeName : [UIFont systemFontOfSize:kMQCellTextFontSize]
            }];
         if (message.fromType == MQChatMessageOutgoing) {
-            [contentAttributes setObject:(__bridge id)[MQChatViewConfig sharedConfig].outgoingMsgTextColor.CGColor forKey:(__bridge id)kCTForegroundColorAttributeName];
+            contentAttributes[NSForegroundColorAttributeName] = [MQChatViewConfig sharedConfig].outgoingMsgTextColor;
         } else {
-            [contentAttributes setObject:(__bridge id)[MQChatViewConfig sharedConfig].incomingMsgTextColor.CGColor forKey:(__bridge id)kCTForegroundColorAttributeName];
+            contentAttributes[NSForegroundColorAttributeName] = [MQChatViewConfig sharedConfig].incomingMsgTextColor;
         }
         self.cellTextAttributes = [[NSDictionary alloc] initWithDictionary:contentAttributes];
         if (message.richContent && message.richContent.length > 0) {
-            NSString *str = [NSString stringWithFormat:@"<head><style>img{width:%f !important;height:auto}p{font-size:%fpx}</style></head>%@",maxLabelWidth,kMQCellTextFontSize,message.richContent];
+            NSString *str = [NSString stringWithFormat:@"<head><style>img{width:%f !important;height:auto}p{font-size:%fpx}ol,ul{padding-left:0;padding-inline-start:0;list-style-position:inside;margin:4px 0}li>p{display:inline;margin:0}</style></head>%@",maxLabelWidth,kMQCellTextFontSize,message.richContent];
                 NSAttributedString *attributeString=[[NSAttributedString alloc] initWithData:[str dataUsingEncoding:NSUnicodeStringEncoding] options:@{NSDocumentTypeDocumentAttribute:NSHTMLTextDocumentType} documentAttributes:nil error:nil];
             self.cellText = attributeString;
         } else {
@@ -471,7 +470,7 @@
     if ([MQChatViewConfig sharedConfig].incomingBubbleColor) {
         bubbleImage = [MQImageUtil convertImageColorWithImage:bubbleImage toColor:[MQChatViewConfig sharedConfig].incomingBubbleColor];
     }
-    if (self.cellFromType == MQChatMessageOutgoing) {
+    if (self.cellFromType == MQChatCellOutgoing) {
         //发送出去的消息
         bubbleImage = [MQChatViewConfig sharedConfig].outgoingBubbleImage;
         if ([MQChatViewConfig sharedConfig].outgoingBubbleColor) {

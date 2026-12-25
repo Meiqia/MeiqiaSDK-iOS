@@ -35,10 +35,12 @@
     return self;
 }
 - (void)obtainEmojis{
-    
-    NSBundle *selfBundle = [NSBundle bundleForClass:[self class]];
-    NSString * fileRootPath = [[selfBundle bundlePath] stringByAppendingString:@"/MQChatViewAsset.bundle"];
-    NSString * filePath = [fileRootPath stringByAppendingString:@"/MQEmojisList.plist"];
+    NSString *fileRootPath = [[MQBundleUtil assetBundle] bundlePath];
+    if (fileRootPath.length == 0) {
+        NSBundle *selfBundle = [NSBundle bundleForClass:[self class]];
+        fileRootPath = [[selfBundle bundlePath] stringByAppendingPathComponent:@"MQChatViewAsset.bundle"];
+    }
+    NSString *filePath = [fileRootPath stringByAppendingPathComponent:@"MQEmojisList.plist"];
     emojiDic = [[NSDictionary dictionaryWithContentsOfFile:filePath] copy];
 }
 - (void)layoutViewWithFrame:(CGRect)frame{

@@ -15,6 +15,11 @@ NS_ASSUME_NONNULL_BEGIN
 @interface MQProductCardCellModel : NSObject <MQCellModelProtocol>
 
 /**
+ * @brief 关联的商品卡片消息模型
+ */
+@property (nonatomic, readonly, strong) MQProductCardMessage *message;
+
+/**
  * @brief cell中消息的id
  */
 @property (nonatomic, readonly, strong) NSString *messageId;
@@ -22,7 +27,7 @@ NS_ASSUME_NONNULL_BEGIN
 /**
  * @brief 该cellModel的委托对象
  */
-@property (nonatomic, weak) id<MQCellModelDelegate> delegate;
+@property (nonatomic, weak, nullable) id<MQCellModelDelegate> delegate;
 
 /**
  * @brief 图片image
@@ -129,7 +134,7 @@ NS_ASSUME_NONNULL_BEGIN
  */
 - (MQProductCardCellModel *)initCellModelWithMessage:(MQProductCardMessage *)message
                                      cellWidth:(CGFloat)cellWidth
-                                      delegate:(id<MQCellModelDelegate>)delegate;
+                                      delegate:(nullable id<MQCellModelDelegate>)delegate;
 
 @end
 

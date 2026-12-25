@@ -8,6 +8,7 @@
 
 #import "MQWebViewController.h"
 #import "MQAssetUtil.h"
+#import "MQChatViewConfig.h"
 
 @interface MQWebViewController()<WKNavigationDelegate>
 
@@ -59,9 +60,13 @@
 
 - (void)webView:(WKWebView *)webView decidePolicyForNavigationAction:(WKNavigationAction *)navigationAction decisionHandler:(void (^)(WKNavigationActionPolicy))decisionHandler {
     NSURLRequest *request = navigationAction.request;
-    if (![request.URL.absoluteString isEqualToString:@"about:blank"]) {
-        [[UIApplication sharedApplication] openURL:request.URL];
+    NSString *urlString = request.URL.absoluteString ?: @"";
+    BOOL shouldHandleExternally = (self.url.length == 0 && ![urlString isEqualToString:@"about:blank"]) ||
+                                  (navigationAction.navigationType == WKNavigationTypeLinkActivated);
+    if (shouldHandleExternally && request.URL) {
+        [[MQChatViewConfig sharedConfig] handleWebLinkTapWithURL:request.URL messageId:nil];
         decisionHandler(WKNavigationActionPolicyCancel);
+        return;
     }
     
     decisionHandler(WKNavigationActionPolicyAllow);
@@ -94,7 +99,8 @@
 
 - (UIActivityIndicatorView *)indicator {
     if (!_indicator) {
-        _indicator = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleGray];
+        _indicator = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleMedium];
+        _indicator.color = [UIColor grayColor];
     }
     return _indicator;
 }

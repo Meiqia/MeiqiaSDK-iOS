@@ -9,7 +9,12 @@
 #import "AppDelegate.h"
 #import <MeiQiaSDK/MQManager.h>
 #import "MQServiceToViewInterface.h"
+#import "ViewController.h"
+#import "MQNotificationManager.h"
 #import <CoreTelephony/CTCellularData.h>
+#import <UserNotifications/UserNotifications.h>
+
+
 
 @interface AppDelegate ()
 
@@ -24,23 +29,25 @@
 - (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)launchOptions {
     
     //推送注册
-#if __IPHONE_OS_VERSION_MIN_REQUIRED >= 80000
-        UIUserNotificationSettings *settings = [UIUserNotificationSettings settingsForTypes:UIUserNotificationTypeAlert
-                                                | UIUserNotificationTypeBadge
-                                                | UIUserNotificationTypeSound
-                                                                                 categories:nil];
-        [application registerUserNotificationSettings:settings];
-        [application registerForRemoteNotifications];
-#else
-        [application registerForRemoteNotificationTypes:
-         UIRemoteNotificationTypeBadge |
-         UIRemoteNotificationTypeAlert |
-         UIRemoteNotificationTypeSound];
-#endif
+    UNUserNotificationCenter *center = [UNUserNotificationCenter currentNotificationCenter];
+    [center requestAuthorizationWithOptions:(UNAuthorizationOptionAlert | UNAuthorizationOptionBadge | UNAuthorizationOptionSound)
+                          completionHandler:^(BOOL granted, NSError * _Nullable error) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [application registerForRemoteNotifications];
+        });
+    }];
     
 #pragma mark  集成第一步: 初始化,  参数:appkey
-//    [self networkPermissionMonitoring];
     [self initMeiqiaSDK];
+//    [self networkPermissionMonitoring];
+    
+    if (@available(iOS 13.0, *)) {
+        return YES;
+    }
+
+    self.window = [[UIWindow alloc] initWithFrame:[UIScreen mainScreen].bounds];
+    self.window.rootViewController = [[UINavigationController alloc] initWithRootViewController:[[ViewController alloc] init]];
+    [self.window makeKeyAndVisible];
     
     return YES;
 }
@@ -52,11 +59,11 @@
 #pragma mark  集成第一步: 初始化,  参数:appkey
 - (void)initMeiqiaSDK {
     __weak typeof(self) weakSelf = self;
-    [MQManager initWithAppkey:@"" completion:^(NSString *clientId, NSError *error) {
+    [MQManager initWithAppkey:@"请输入您的AppKey" completion:^(NSString *clientId, NSError *error) {
         if (!error) {
             weakSelf.mqRegisterState = YES;
-            // 这里可以开启SDK的群发功能, 注意需要在SDK初始化成功以后调用
-            //[[MQNotificationManager sharedManager] openMQGroupNotificationServer];
+            [[MQNotificationManager sharedManager] openMQGroupNotificationServer];
+            NSLog(@"美洽 SDK：初始化成功");
         } else {
             weakSelf.mqRegisterState = NO;
             NSLog(@"美洽 SDK：初始化失败:%@",error);
@@ -64,7 +71,6 @@
     }];
     
 }
-
 
 - (void)applicationWillEnterForeground:(UIApplication *)application {
     #pragma mark  集成第二步: 进入前台 打开meiqia服务
@@ -77,6 +83,7 @@
 }
 - (void)application:(UIApplication *)application didRegisterForRemoteNotificationsWithDeviceToken:(NSData *)deviceToken {
     #pragma mark  集成第四步: 上传设备deviceToken
+    NSLog(@"device Token ====%@", deviceToken);
     [MQManager registerDeviceToken:deviceToken];
     
     /*  swift 项目这样处理
@@ -120,5 +127,4 @@
         }
     };
 }
-
 @end

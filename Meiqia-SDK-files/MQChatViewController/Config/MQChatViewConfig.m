@@ -88,6 +88,8 @@ NSString * const MQChatTableViewShouldRefresh = @"MQChatTableViewShouldRefresh";
     
     self.preSendMessages = nil;
     self.productCardCallBack = nil;
+    self.productCardTapCallback = nil;
+    self.linkTapCallback = nil;
     
 #pragma 以下配置是美洽SDK用户所用到的配置
 #ifdef INCLUDE_MEIQIA_SDK
@@ -108,6 +110,99 @@ NSString * const MQChatTableViewShouldRefresh = @"MQChatTableViewShouldRefresh";
     self.shouldUploadOutgoingAvartar = YES;//如果用户修改了默认头像，标记用户上线之后去更新当前用户头像
 }
 
++ (BOOL)isSystemCommunicationScheme:(NSString *)scheme {
+    if (scheme.length == 0) {
+        return NO;
+    }
+    NSString *lower = scheme.lowercaseString;
+    return [lower isEqualToString:@"tel"] || [lower isEqualToString:@"mailto"] || [lower isEqualToString:@"sms"];
+}
+
+- (void)handleProductCardTapWithMessage:(MQProductCardMessage *)productCard {
+    if (self.productCardTapCallback) {
+        self.productCardTapCallback(productCard);
+        return;
+    }
+    NSString *productUrl = productCard.productUrl ?: @"";
+    if (self.productCardCallBack) {
+        self.productCardCallBack(productUrl);
+    } else if (productUrl.length > 0) {
+        NSURL *targetURL = [NSURL URLWithString:productUrl];
+        if (targetURL) {
+            [[UIApplication sharedApplication] openURL:targetURL options:@{} completionHandler:nil];
+        }
+    }
+}
+
+- (BOOL)interceptTextLinkTapWithURL:(NSURL *)url messageId:(NSString *)messageId {
+    if (!url || !self.linkTapCallback) {
+        return NO;
+    }
+    if ([MQChatViewConfig isSystemCommunicationScheme:url.scheme]) {
+        return NO;
+    }
+    NSString *rawString = url.absoluteString ?: @"";
+    if (rawString.length == 0) {
+        return NO;
+    }
+    NSString *openString = rawString;
+    if ([rawString rangeOfString:@"://"].location == NSNotFound &&
+        url.scheme.length == 0 &&
+        [rawString rangeOfString:@"."].location != NSNotFound) {
+        openString = [NSString stringWithFormat:@"http://%@", rawString];
+    }
+    self.linkTapCallback(openString);
+    return YES;
+}
+
+- (void)handleWebLinkTapWithURL:(NSURL *)url messageId:(NSString *)messageId {
+    NSString *rawString = url.absoluteString ?: @"";
+    if (rawString.length == 0) {
+        return;
+    }
+    if ([rawString rangeOfString:@"://"].location == NSNotFound &&
+        [rawString.lowercaseString hasPrefix:@"tel:"]) {
+        // 和后台约定的是 tel:182xxxxxxxxx
+        NSString *path = [rawString stringByReplacingCharactersInRange:NSMakeRange(0, 4) withString:@"tel://"];
+        NSURL *telURL = [NSURL URLWithString:path];
+        if (telURL) {
+            [[UIApplication sharedApplication] openURL:telURL options:@{} completionHandler:nil];
+        }
+        return;
+    }
+    if ([MQChatViewConfig isSystemCommunicationScheme:url.scheme]) {
+        [[UIApplication sharedApplication] openURL:url options:@{} completionHandler:nil];
+        return;
+    }
+    NSString *openString = ([rawString rangeOfString:@"://"].location == NSNotFound && url.scheme.length == 0)
+        ? [NSString stringWithFormat:@"https://%@", rawString]
+        : rawString;
+    if (self.linkTapCallback) {
+        self.linkTapCallback(openString);
+        return;
+    }
+    NSURL *targetURL = [NSURL URLWithString:openString] ?: url;
+    if (targetURL) {
+        [[UIApplication sharedApplication] openURL:targetURL options:@{} completionHandler:nil];
+    }
+}
+
+- (void)handleBottomTagLinkTapWithValue:(NSString *)linkValue messageId:(NSString *)messageId {
+    if (linkValue.length == 0) {
+        return;
+    }
+    NSString *openString = [linkValue rangeOfString:@"://"].location == NSNotFound
+        ? [NSString stringWithFormat:@"http://%@", linkValue]
+        : linkValue;
+    if (self.linkTapCallback) {
+        self.linkTapCallback(openString);
+        return;
+    }
+    NSURL *targetURL = [NSURL URLWithString:openString];
+    if (targetURL) {
+        [[UIApplication sharedApplication] openURL:targetURL options:@{} completionHandler:nil];
+    }
+}
 
 @end
 

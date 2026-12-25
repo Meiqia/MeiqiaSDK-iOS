@@ -51,7 +51,8 @@
         
         
         //初始化indicator
-        sendingIndicator = [[UIActivityIndicatorView alloc]initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleGray];
+        sendingIndicator = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleMedium];
+        sendingIndicator.color = [UIColor grayColor];
         sendingIndicator.hidden = YES;
         [self.contentView addSubview:sendingIndicator];
     }

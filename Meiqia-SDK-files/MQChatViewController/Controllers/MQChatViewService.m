@@ -935,9 +935,7 @@ static NSInteger const kMQChatGetHistoryMessageNumber = 20;
     
     NSMutableArray *newCellModels = [NSMutableArray new];
     
-    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_BACKGROUND, 0), ^{
-        [MQServiceToViewInterface updateMessageIds:[newMessages valueForKey:@"messageId"] toReadStatus:YES];
-    });
+    [MQServiceToViewInterface updateMessageIds:[newMessages valueForKey:@"messageId"] toReadStatus:YES];
     
     // 1. 如果相同 messaeg Id 的 cell model 存在，则替换，否则追加
     for (MQBaseMessage *message in newMessages) {
@@ -1188,7 +1186,7 @@ static NSInteger const kMQChatGetHistoryMessageNumber = 20;
 #pragma mark - 顾客上线的逻辑
 //上线
 - (void)setClientOnline {
-    if (self.clientStatus == MQStateAllocatingAgent) {
+    if (self.clientStatus == MQStateAllocatingAgent && ![self hasPendingClientSwitch]) {
         return;
     }
     // [MQChatViewConfig sharedConfig].scheduleRule 默认为0，不限制分配规则
@@ -1213,6 +1211,9 @@ static NSInteger const kMQChatGetHistoryMessageNumber = 20;
     NSDate *msgDate = [NSDate date];
 
     [self.serviceToViewInterface setClientOnlineWithClientId:[MQChatViewConfig sharedConfig].MQClientId success:^(BOOL completion, NSString *agentName, NSString *agentType, NSArray *receivedMessages, NSError *error) {
+        if ([error.domain isEqualToString:NSURLErrorDomain] && error.code == NSURLErrorCancelled) {
+            return;
+        }
         __strong typeof (weakSelf) strongSelf = weakSelf;
         if ([error reason].length == 0) {
             [strongSelf removeScheduledAgentWithType:agentType];
@@ -1265,6 +1266,9 @@ static NSInteger const kMQChatGetHistoryMessageNumber = 20;
     NSDate *msgDate = [NSDate date];
 
     [self.serviceToViewInterface setClientOnlineWithCustomizedId:[MQChatViewConfig sharedConfig].customizedId success:^(BOOL completion, NSString *agentName, NSString *agentType, NSArray *receivedMessages, NSError *error) {
+        if ([error.domain isEqualToString:NSURLErrorDomain] && error.code == NSURLErrorCancelled) {
+            return;
+        }
         __strong typeof (weakSelf) strongSelf = weakSelf;
         if ([error reason].length == 0) {
             [strongSelf removeScheduledAgentWithType:agentType];
@@ -1685,7 +1689,7 @@ static NSInteger const kMQChatGetHistoryMessageNumber = 20;
 
     // find earliest message
     MQBaseMessage *earliest = [messages reduce:[messages firstObject] step:^id(MQBaseMessage *current, MQBaseMessage *element) {
-        return [[earliest date] compare:[element date]] == NSOrderedDescending ? element : current;
+        return [[current date] compare:[element date]] == NSOrderedDescending ? element : current;
     }];
     
     if ([[earliest date] compare:[[self.cellModels lastObject] getCellDate]] == NSOrderedAscending) {
@@ -1877,14 +1881,21 @@ static NSInteger const kMQChatGetHistoryMessageNumber = 20;
     
     // 消息发送完成，刷新单行cell
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.1 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        NSInteger currentIndex = [self.cellModels indexOfObjectIdenticalTo:cellModel];
+        if (currentIndex == NSNotFound) {
+            currentIndex = [self getIndexOfCellWithMessageId:newMessageId];
+        }
+        if (currentIndex < 0 || currentIndex == NSNotFound || currentIndex >= self.cellModels.count) {
+            return;
+        }
         if (needSplitLine) {
             MQSplitLineCellModel *cellModel1 = [[MQSplitLineCellModel alloc] initCellModelWithCellWidth:self.chatViewWidth withConversionDate:newMessageDate];
-            [self.cellModels replaceObjectAtIndex:index withObject:cellModel1];
+            [self.cellModels replaceObjectAtIndex:currentIndex withObject:cellModel1];
             [self.cellModels addObject:cellModel];
             [self reloadChatTableView];
             [self scrollToBottom];
         } else {
-            [self updateCellWithIndex:index needToBottom:YES];
+            [self updateCellWithIndex:currentIndex needToBottom:YES];
         }
     });
     
@@ -1922,6 +1933,25 @@ static NSInteger const kMQChatGetHistoryMessageNumber = 20;
 
 - (void)dismissingChatViewController {
     [MQServiceToViewInterface setClientOffline];
+}
+
+- (BOOL)hasPendingClientSwitch {
+    NSString *configuredClientId = [MQChatViewConfig sharedConfig].MQClientId;
+    if (configuredClientId.length > 0 && ![configuredClientId isEqualToString:[MQManager getCurrentClientId]]) {
+        return YES;
+    }
+    NSString *configuredCustomizedId = [MQChatViewConfig sharedConfig].customizedId;
+    if (configuredCustomizedId.length > 0 && ![configuredCustomizedId isEqualToString:[MQManager getCurrentCustomizedId]]) {
+        return YES;
+    }
+    return NO;
+}
+
+- (void)markCurrentClientMessagesAsReadIfNeeded {
+    if ([self hasPendingClientSwitch]) {
+        return;
+    }
+    [MQServiceToViewInterface markAllMessagesAsRead];
 }
 
 - (NSString *)getPreviousInputtingText {

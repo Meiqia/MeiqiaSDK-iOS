@@ -71,7 +71,8 @@
         [bubbleView addSubview:linkLable];
         
         //初始化indicator
-        sendingIndicator = [[UIActivityIndicatorView alloc]initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleGray];
+        sendingIndicator = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleMedium];
+        sendingIndicator.color = [UIColor grayColor];
         sendingIndicator.hidden = YES;
         [self.contentView addSubview:sendingIndicator];
         //初始化出错image
@@ -135,10 +136,23 @@
 
 #pragma 单击气泡
 - (void)bubbleTapped {
-    
-    if ([self.chatCellDelegate respondsToSelector:@selector(didTapProductCard:)]) {
-        NSString *productUrl = [NSString stringWithFormat:@"%@",cellModel.productUrl];
-        [self.chatCellDelegate didTapProductCard:productUrl];
+    if (!cellModel) {
+        return;
+    }
+    MQProductCardMessage *cardMessage = cellModel.message;
+    if (!cardMessage) {
+        cardMessage = [[MQProductCardMessage alloc] initWithPictureUrl:cellModel.productPictureUrl
+                                                                 title:cellModel.title
+                                                           description:cellModel.desc
+                                                            productUrl:cellModel.productUrl
+                                                         andSalesCount:cellModel.saleCount];
+        cardMessage.messageId = cellModel.messageId;
+        cardMessage.date = cellModel.date;
+    }
+    if ([self.chatCellDelegate respondsToSelector:@selector(didTapProductCardMessage:)]) {
+        [self.chatCellDelegate didTapProductCardMessage:cardMessage];
+    } else if ([self.chatCellDelegate respondsToSelector:@selector(didTapProductCard:)]) {
+        [self.chatCellDelegate didTapProductCard:cellModel.productUrl ?: @""];
     }
 }
 
@@ -161,14 +175,6 @@
             [strongSelf.chatCellDelegate resendMessageInCell:strongSelf resendData:@{@"productCard" : message}];
         }
     }];
-}
-
-#pragma UIAlertViewDelegate
--(void)alertView:(UIAlertView *)alertView clickedButtonAtIndex:(NSInteger)buttonIndex {
-    if (buttonIndex == 1) {
-        MQProductCardMessage *message = [[MQProductCardMessage alloc] initWithPictureUrl:cellModel.productPictureUrl title:cellModel.title description:cellModel.desc productUrl:cellModel.productUrl andSalesCount:cellModel.saleCount];
-        [self.chatCellDelegate resendMessageInCell:self resendData:@{@"productCard" : message}];
-    }
 }
 
 @end

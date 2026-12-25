@@ -1,0 +1,1 @@
+../MQChatViewController/Categories/UIViewController+MQOrientationFix.h

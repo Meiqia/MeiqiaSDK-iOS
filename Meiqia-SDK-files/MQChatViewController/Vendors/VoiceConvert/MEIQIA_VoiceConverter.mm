@@ -17,7 +17,7 @@
 
 + (int)amrToWav:(NSString*)_amrPath wavSavePath:(NSString*)_savePath{
     
-    if (! DecodeAMRFileToWAVEFile([_amrPath cStringUsingEncoding:NSASCIIStringEncoding], [_savePath cStringUsingEncoding:NSASCIIStringEncoding]))
+    if (! DecodeAMRFileToWAVEFile([_amrPath fileSystemRepresentation], [_savePath fileSystemRepresentation]))
         return 0;
     
     return 1;
@@ -25,7 +25,7 @@
 
 + (int)wavToAmr:(NSString*)_wavPath amrSavePath:(NSString*)_savePath{
     
-    if (EncodeWAVEFileToAMRFile([_wavPath cStringUsingEncoding:NSASCIIStringEncoding], [_savePath cStringUsingEncoding:NSASCIIStringEncoding], 1, 16))
+    if (EncodeWAVEFileToAMRFile([_wavPath fileSystemRepresentation], [_savePath fileSystemRepresentation], 1, 16))
         return 0;
     
     return 1;

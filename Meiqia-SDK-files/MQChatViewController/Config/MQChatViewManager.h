@@ -480,7 +480,25 @@
 - (void)setLocalizedLanguage:(NSString *)language;
 
 /**
- *  点击商品卡片的回调方法
+ *  设置消息内普通链接的点击回调（覆盖纯文本链接、富文本超链接、消息底部操作按钮链接）
+ *
+ *  @warning 不设置此方法时，SDK 执行默认打开行为（如用系统浏览器打开链接）；
+ *           设置此回调后，普通链接点击将默认拦截并交由业务方自行处理（不影响商品卡片等其他类型的默认行为）。
+ *  @param callback 链接点击回调，回传目标链接 url
+ */
+- (void)setLinkTapCallback:(void (^)(NSString *url))callback;
+
+/**
+ *  设置商品卡片的点击回调（回传完整的商品卡片信息模型）
+ *
+ *  @warning 不设置此方法时，默认使用浏览器打开商品链接（或回退触发旧版 didTapProductCard:）；
+ *           设置此回调后，商品卡片点击将默认拦截并交由业务方自行处理（不影响普通链接等其他类型的默认行为）。
+ *  @param callback 商品卡片点击回调，回传完整的 MQProductCardMessage 对象
+ */
+- (void)setProductCardTapCallback:(void (^)(MQProductCardMessage *productCard))callback;
+
+/**
+ *  点击商品卡片的回调方法（旧版仅回传链接，建议使用 setProductCardTapCallback: 获取完整商品卡片信息）
  *
  * @warning 不调用此方法,默认是用浏览器打开商品链接；
  *          调用此方法以后就需要自己处理点击的响应事件

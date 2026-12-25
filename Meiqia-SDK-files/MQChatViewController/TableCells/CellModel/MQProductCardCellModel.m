@@ -52,6 +52,11 @@ static CGFloat const kMQCellImageRatio = 0.75;
 @interface MQProductCardCellModel()
 
 /**
+ * @brief 关联的商品卡片消息模型
+ */
+@property (nonatomic, readwrite, strong) MQProductCardMessage *message;
+
+/**
  * @brief cell中消息的id
  */
 @property (nonatomic, readwrite, strong) NSString *messageId;
@@ -176,9 +181,10 @@ static CGFloat const kMQCellImageRatio = 0.75;
  */
 - (MQProductCardCellModel *)initCellModelWithMessage:(MQProductCardMessage *)message
                                            cellWidth:(CGFloat)cellWidth
-                                            delegate:(id<MQCellModelDelegate>)delegate
+                                            delegate:(nullable id<MQCellModelDelegate>)delegate
 {
     if (self = [super init]) {
+        self.message = message;
         self.cellWidth = cellWidth;
         self.delegate = delegate;
         self.sendStatus = message.sendStatus;
@@ -407,18 +413,22 @@ static CGFloat const kMQCellImageRatio = 0.75;
 
 - (void)updateCellMessageId:(NSString *)messageId {
     self.messageId = messageId;
+    self.message.messageId = messageId;
 }
 
 - (void)updateCellSendStatus:(MQChatMessageSendStatus)sendStatus {
     self.sendStatus = sendStatus;
+    self.message.sendStatus = sendStatus;
 }
 
 - (void)updateCellConversionId:(NSString *)conversionId {
     self.conversionId = conversionId;
+    self.message.conversionId = conversionId;
 }
 
 - (void)updateCellMessageDate:(NSDate *)messageDate {
     self.date = messageDate;
+    self.message.date = messageDate;
 }
 
 - (void)updateCellFrameWithCellWidth:(CGFloat)cellWidth {

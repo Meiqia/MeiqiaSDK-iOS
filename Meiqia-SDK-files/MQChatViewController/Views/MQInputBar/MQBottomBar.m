@@ -85,10 +85,10 @@
         [self setNeedsUpdateConstraints];
         [self layoutIfNeeded];
     } completion:^(BOOL finished) {
-        for (UIView *view in buttonContainerView.subviews) {
+        for (UIView *view in self->buttonContainerView.subviews) {
             [view removeFromSuperview];
         }
-        _functionViewVisible = false;
+        self->_functionViewVisible = false;
         
         if (self.delegate && [self.delegate respondsToSelector:@selector(inputBar:didChangeHeight:)]) {
             [self.delegate inputBar:self didChangeHeight:height];

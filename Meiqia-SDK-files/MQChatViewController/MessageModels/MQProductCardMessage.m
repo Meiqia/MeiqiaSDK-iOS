@@ -10,7 +10,7 @@
 
 @implementation MQProductCardMessage
 
-- (instancetype)initWithPictureUrl:(NSString *)pictureUrl title:(NSString *)title description:(NSString *)desc productUrl:(NSString *)productUrl andSalesCount:(long)count
+- (instancetype)initWithPictureUrl:(nullable NSString *)pictureUrl title:(nullable NSString *)title description:(nullable NSString *)desc productUrl:(nullable NSString *)productUrl andSalesCount:(long)count
 {
     if (self = [super init]) {
         self.pictureUrl = pictureUrl;
@@ -20,6 +20,27 @@
         self.salesCount = count;
     }
     return self;
+}
+
+- (NSDictionary *)cardDictionary {
+    NSMutableDictionary *dict = [NSMutableDictionary dictionary];
+    if (self.rawCardData) {
+        [dict addEntriesFromDictionary:self.rawCardData];
+    }
+    if (self.pictureUrl) {
+        dict[@"pic_url"] = self.pictureUrl;
+    }
+    if (self.title) {
+        dict[@"title"] = self.title;
+    }
+    if (self.desc) {
+        dict[@"description"] = self.desc;
+    }
+    if (self.productUrl) {
+        dict[@"product_url"] = self.productUrl;
+    }
+    dict[@"sales_count"] = @(self.salesCount);
+    return [dict copy];
 }
 
 @end

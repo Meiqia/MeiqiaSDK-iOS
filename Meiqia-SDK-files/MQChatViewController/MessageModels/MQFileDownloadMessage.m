@@ -20,7 +20,12 @@
         self.conversationId = [dictionary objectForKey:@"conversation_id"];
         self.filePath = [dictionary objectForKey:@"media_url"];
         
-        self.expireDate = [MQDateUtil convertToUtcDateFromUTCDateString:[dictionary objectForKey:@"expire_at"]];
+        id rawExpireAt = [dictionary objectForKey:@"expire_at"];
+        if ([rawExpireAt isKindOfClass:[NSString class]] && [(NSString *)rawExpireAt length] > 0) {
+            self.expireDate = [MQDateUtil convertToUtcDateFromUTCDateString:(NSString *)rawExpireAt];
+        } else {
+            self.expireDate = [NSDate dateWithTimeIntervalSince1970:0];
+        }
     }
     return self;
 }

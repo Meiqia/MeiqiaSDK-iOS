@@ -1,0 +1,1 @@
+../MQMessageForm/Config/Styles/PreDefined/MQMessageFormViewStyleBlue.h

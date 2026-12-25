@@ -85,15 +85,52 @@
 }
 
 + (void)isDeviceSupportMicrophoneWithPermission:(void (^)(BOOL permission))permission {
-    AVAudioSession *session = [AVAudioSession sharedInstance];
-    if ([session respondsToSelector:@selector(requestRecordPermission:)]) {
-        [session performSelector:@selector(requestRecordPermission:) withObject:^(BOOL granted) {
+    if (!permission) {
+        return;
+    }
+    void (^deliver)(BOOL) = ^(BOOL granted) {
+        if ([NSThread isMainThread]) {
+            permission(granted);
+        } else {
+            dispatch_async(dispatch_get_main_queue(), ^{
+                permission(granted);
+            });
+        }
+    };
+    if (@available(iOS 17.0, *)) {
+        AVAudioApplicationRecordPermission status = [AVAudioApplication sharedInstance].recordPermission;
+        if (status == AVAudioApplicationRecordPermissionGranted) {
+            deliver(YES);
+            return;
+        }
+        if (status == AVAudioApplicationRecordPermissionDenied) {
+            deliver(NO);
+            return;
+        }
+        [AVAudioApplication requestRecordPermissionWithCompletionHandler:^(BOOL granted) {
             dispatch_async(dispatch_get_main_queue(), ^{
                 permission(granted);
             });
         }];
     } else {
-        permission(true);
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+        AVAudioSession *session = [AVAudioSession sharedInstance];
+        AVAudioSessionRecordPermission status = session.recordPermission;
+        if (status == AVAudioSessionRecordPermissionGranted) {
+            deliver(YES);
+            return;
+        }
+        if (status == AVAudioSessionRecordPermissionDenied) {
+            deliver(NO);
+            return;
+        }
+        [session requestRecordPermission:^(BOOL granted) {
+            dispatch_async(dispatch_get_main_queue(), ^{
+                permission(granted);
+            });
+        }];
+#pragma clang diagnostic pop
     }
 }
 

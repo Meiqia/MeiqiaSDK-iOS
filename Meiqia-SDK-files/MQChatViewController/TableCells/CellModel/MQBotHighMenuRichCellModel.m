@@ -13,7 +13,6 @@
 #import "MQImageUtil.h"
 #import "MQBundleUtil.h"
 #import "MQStringSizeUtil.h"
-#import "MQTTTAttributedLabel.h"
 
 /**
  *常见问题标题的高度
@@ -146,13 +145,13 @@ static CGFloat const kMQBotHighMenuTitleHeight = 30;
                NSFontAttributeName : [UIFont systemFontOfSize:kMQCellTextFontSize]
            }];
         if (message.fromType == MQChatMessageOutgoing) {
-            [contentAttributes setObject:(__bridge id)[MQChatViewConfig sharedConfig].outgoingMsgTextColor.CGColor forKey:(__bridge id)kCTForegroundColorAttributeName];
+            contentAttributes[NSForegroundColorAttributeName] = [MQChatViewConfig sharedConfig].outgoingMsgTextColor;
         } else {
-            [contentAttributes setObject:(__bridge id)[MQChatViewConfig sharedConfig].incomingMsgTextColor.CGColor forKey:(__bridge id)kCTForegroundColorAttributeName];
+            contentAttributes[NSForegroundColorAttributeName] = [MQChatViewConfig sharedConfig].incomingMsgTextColor;
         }
         self.cellTextAttributes = [[NSDictionary alloc] initWithDictionary:contentAttributes];
         if (message.richContent && message.richContent.length > 0) {
-            NSString *str = [NSString stringWithFormat:@"<head><style>img{width:%f !important;height:auto}p{font-size:%fpx}</style></head>%@",maxLabelWidth,kMQCellTextFontSize,message.richContent];
+            NSString *str = [NSString stringWithFormat:@"<head><style>img{width:%f !important;height:auto}p{font-size:%fpx}ol,ul{padding-left:0;padding-inline-start:0;list-style-position:inside;margin:4px 0}li>p{display:inline;margin:0}</style></head>%@",maxLabelWidth,kMQCellTextFontSize,message.richContent];
                 NSAttributedString *attributeString=[[NSAttributedString alloc] initWithData:[str dataUsingEncoding:NSUnicodeStringEncoding] options:@{NSDocumentTypeDocumentAttribute:NSHTMLTextDocumentType} documentAttributes:nil error:nil];
             self.cellText = attributeString;
         } else {
@@ -204,8 +203,6 @@ static CGFloat const kMQBotHighMenuTitleHeight = 30;
             
             // 智能判断是否需要额外高度
             CGFloat maxHeight = MAX(messageTextHeight, preciseHeight);
-            CGFloat minHeight = MIN(messageTextHeight, preciseHeight);
-            CGFloat heightDiff = maxHeight - minHeight;
             
             // NSLog(@"🔍 富文本高度分析 - MQStringSizeUtil: %.1f, boundingRect: %.1f, 差异: %.1f, 最大高度: %.1f", 
             //       messageTextHeight, preciseHeight, heightDiff, maxHeight);
@@ -216,15 +213,12 @@ static CGFloat const kMQBotHighMenuTitleHeight = 30;
             
             // 获取设备信息
             CGFloat screenWidth = [UIScreen mainScreen].bounds.size.width;
-            CGFloat screenHeight = [UIScreen mainScreen].bounds.size.height;
-            NSString *deviceModel = [[UIDevice currentDevice] model];
             
             // NSLog(@"📱 设备信息 - 屏幕: %.0fx%.0f, 设备: %@", screenWidth, screenHeight, deviceModel);
             
             // 基于设备特征动态计算缓冲
             CGFloat deviceScale = [UIScreen mainScreen].scale;
             CGFloat widthRatio = screenWidth / 390.0; // 以iPhone 12为基准
-            CGFloat heightRatio = screenHeight / 844.0; // 以iPhone 12为基准
             
             // 根据设备比例和屏幕密度动态调整
             if (widthRatio >= 0.98 && widthRatio <= 1.02) {

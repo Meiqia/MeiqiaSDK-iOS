@@ -13,7 +13,7 @@
 #import "MQImageUtil.h"
 #import "MQBundleUtil.h"
 #import "MQStringSizeUtil.h"
-#import "MQTTTAttributedLabel.h"
+#import "MQAttributedLabel.h"
 
 /**
  *常见问题标题的高度
@@ -116,7 +116,7 @@ static CGFloat const kMQBotHighMenuTitleHeight = 30;
  */
 @property (nonatomic, readwrite, strong) NSString *conversionId;
 
-@property (nonatomic, strong) MQTTTAttributedLabel *textLabelForHeightCalculation;
+@property (nonatomic, strong) MQAttributedLabel *textLabelForHeightCalculation;
 
 @end
 
@@ -125,7 +125,7 @@ static CGFloat const kMQBotHighMenuTitleHeight = 30;
 - (MQBotHighMenuCellModel *)initCellModelWithMessage:(MQBotHighMenuMessage *)message cellWidth:(CGFloat)cellWidth delegate:(nonnull id<MQCellModelDelegate>)delegate {
     if (self = [super init]) {
         
-        self.textLabelForHeightCalculation = [[MQTTTAttributedLabel alloc] initWithFrame:CGRectZero];
+        self.textLabelForHeightCalculation = [[MQAttributedLabel alloc] initWithFrame:CGRectZero];
         self.textLabelForHeightCalculation.numberOfLines = 0;
         
         self.messageId = message.messageId;
@@ -147,13 +147,13 @@ static CGFloat const kMQBotHighMenuTitleHeight = 30;
                NSFontAttributeName : [UIFont systemFontOfSize:kMQCellTextFontSize]
            }];
         if (message.fromType == MQChatMessageOutgoing) {
-            [contentAttributes setObject:(__bridge id)[MQChatViewConfig sharedConfig].outgoingMsgTextColor.CGColor forKey:(__bridge id)kCTForegroundColorAttributeName];
+            contentAttributes[NSForegroundColorAttributeName] = [MQChatViewConfig sharedConfig].outgoingMsgTextColor;
         } else {
-            [contentAttributes setObject:(__bridge id)[MQChatViewConfig sharedConfig].incomingMsgTextColor.CGColor forKey:(__bridge id)kCTForegroundColorAttributeName];
+            contentAttributes[NSForegroundColorAttributeName] = [MQChatViewConfig sharedConfig].incomingMsgTextColor;
         }
         self.cellTextAttributes = [[NSDictionary alloc] initWithDictionary:contentAttributes];
         if (message.richContent && message.richContent.length > 0) {
-            NSString *str = [NSString stringWithFormat:@"<head><style>img{width:%f !important;height:auto}p{font-size:%fpx}</style></head>%@",maxLabelWidth,kMQCellTextFontSize,message.richContent];
+            NSString *str = [NSString stringWithFormat:@"<head><style>img{width:%f !important;height:auto}p{font-size:%fpx}ol,ul{padding-left:0;padding-inline-start:0;list-style-position:inside;margin:4px 0}li>p{display:inline;margin:0}</style></head>%@",maxLabelWidth,kMQCellTextFontSize,message.richContent];
                 NSAttributedString *attributeString=[[NSAttributedString alloc] initWithData:[str dataUsingEncoding:NSUnicodeStringEncoding] options:@{NSDocumentTypeDocumentAttribute:NSHTMLTextDocumentType} documentAttributes:nil error:nil];
             self.cellText = attributeString;
         } else {

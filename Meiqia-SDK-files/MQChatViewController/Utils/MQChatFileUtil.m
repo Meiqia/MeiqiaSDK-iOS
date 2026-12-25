@@ -23,20 +23,82 @@
     return [[NSFileManager defaultManager] removeItemAtPath:_path error:nil];
 }
 
-+(float)audioDuration:(NSString*)filePath
-{
-    return [[AVAudioPlayer alloc]initWithContentsOfURL:[NSURL URLWithString:filePath] error:nil].duration;
++ (NSString *)detectAudioExtensionForData:(NSData *)audioData {
+    if (audioData.length >= 12) {
+        const uint8_t *b = (const uint8_t *)audioData.bytes;
+        if (memcmp(b, "RIFF", 4) == 0 && memcmp(b + 8, "WAVE", 4) == 0) {
+            return @"wav";
+        }
+        if (memcmp(b + 4, "ftyp", 4) == 0) {
+            return @"m4a";
+        }
+    }
+    if (audioData.length >= 5) {
+        const uint8_t *b = (const uint8_t *)audioData.bytes;
+        if (memcmp(b, "#!AMR", 5) == 0) {
+            return @"amr";
+        }
+        if (memcmp(b, "caff", 4) == 0) {
+            return @"caf";
+        }
+        if (memcmp(b, "OggS", 4) == 0) {
+            return @"ogg";
+        }
+    }
+    return @"mp3";
 }
 
-/** 获取音频长度 */
-+ (NSTimeInterval)getAudioDurationWithData:(NSData *)audioData {
-    NSError *error;
-    AVAudioPlayer *audioPlayer = [[AVAudioPlayer alloc] initWithData:audioData error:&error];
-    if (audioPlayer.duration) {
-        return audioPlayer.duration;
-    } else {
++ (NSTimeInterval)preciseAudioDurationAtFileURL:(NSURL *)fileURL {
+    if (!fileURL) {
         return 0;
     }
+    AVURLAsset *asset = [AVURLAsset URLAssetWithURL:fileURL
+                                            options:@{AVURLAssetPreferPreciseDurationAndTimingKey: @YES}];
+    CMTime durationTime = asset.duration;
+    CMTimeFlags invalidMask = kCMTimeFlags_Indefinite | kCMTimeFlags_PositiveInfinity | kCMTimeFlags_NegativeInfinity;
+    if ((durationTime.flags & kCMTimeFlags_Valid) &&
+        !(durationTime.flags & invalidMask) &&
+        durationTime.timescale > 0) {
+        NSTimeInterval seconds = (NSTimeInterval)durationTime.value / (NSTimeInterval)durationTime.timescale;
+        if (seconds > 0) {
+            return seconds;
+        }
+    }
+    return 0;
+}
+
++(float)audioDuration:(NSString*)filePath
+{
+    if (filePath.length == 0) {
+        return 0;
+    }
+    NSURL *fileURL = [filePath hasPrefix:@"file://"] ? [NSURL URLWithString:filePath] : [NSURL fileURLWithPath:filePath];
+    NSTimeInterval precise = [self preciseAudioDurationAtFileURL:fileURL];
+    if (precise > 0) {
+        return (float)precise;
+    }
+    return [[AVAudioPlayer alloc] initWithContentsOfURL:fileURL error:nil].duration;
+}
+
+/** 获取音频长度（兼容服务端转码的无 Xing 头 VBR MP3，避免 AVAudioPlayer 按首帧码率估算导致 60s 变成 78s/83s） */
++ (NSTimeInterval)getAudioDurationWithData:(NSData *)audioData {
+    if (!audioData || audioData.length == 0) {
+        return 0;
+    }
+    NSString *ext = [self detectAudioExtensionForData:audioData];
+    NSString *tempFileName = [NSString stringWithFormat:@"mq_audio_dur_%@.%@", [[NSUUID UUID] UUIDString], ext];
+    NSString *tempFilePath = [NSTemporaryDirectory() stringByAppendingPathComponent:tempFileName];
+    if ([audioData writeToFile:tempFilePath options:NSDataWritingAtomic error:nil]) {
+        NSTimeInterval precise = [self preciseAudioDurationAtFileURL:[NSURL fileURLWithPath:tempFilePath]];
+        [[NSFileManager defaultManager] removeItemAtPath:tempFilePath error:nil];
+        if (precise > 0) {
+            return precise;
+        }
+    }
+
+    NSError *error = nil;
+    AVAudioPlayer *audioPlayer = [[AVAudioPlayer alloc] initWithData:audioData error:&error];
+    return audioPlayer.duration > 0 ? audioPlayer.duration : 0;
 }
 
 + (void)playSoundWithSoundFile:(NSString *)fileName {
@@ -104,9 +166,16 @@
 
 + (NSString *)getMd5WithString:(NSString *)str
 {
-    const char *cStr = [str UTF8String];
-    unsigned char result[16];
-    CC_MD5(cStr, (CC_LONG)strlen(cStr), result); // This is the md5 call
+    // 需与 MeiQiaSDK 内 MQEncryptUtil.getMd5WithString: 保持一致（CC_MD5），确保发送后本地视频缓存路径匹配
+    const char *cStr = [str ?: @"" UTF8String];
+    if (!cStr) {
+        return @"";
+    }
+    unsigned char result[CC_MD5_DIGEST_LENGTH];
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+    CC_MD5(cStr, (CC_LONG)strlen(cStr), result);
+#pragma clang diagnostic pop
     return [NSString stringWithFormat:
             @"%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x",
             result[0], result[1], result[2], result[3],
@@ -117,6 +186,9 @@
 }
 
 + (NSString *)getVideoCachePathWithServerUrl:(NSString *)serverUrl {
+    if (serverUrl.length == 0) {
+        return nil;
+    }
     NSString *encodeUrlStr = [serverUrl stringByAddingPercentEncodingWithAllowedCharacters:[NSCharacterSet URLQueryAllowedCharacterSet]];
     NSURL *videoUrl = [NSURL URLWithString:encodeUrlStr];
     NSString *videoName = [self getMd5WithString:serverUrl];

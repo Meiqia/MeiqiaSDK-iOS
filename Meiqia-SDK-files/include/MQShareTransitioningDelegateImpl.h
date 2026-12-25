@@ -1,0 +1,1 @@
+../MQChatViewController/Animation/MQShareTransitioningDelegateImpl.h

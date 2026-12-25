@@ -12,26 +12,23 @@
 #import "MQChatViewConfig.h"
 #import "MQBundleUtil.h"
 #import "MQBotMenuCellModel.h"
-#import "MQTTTAttributedLabel.h"
+#import "MQAttributedLabel.h"
 #import "MQBundleUtil.h"
 
-static const NSInteger kMQBotMenuCellSelectedUrlActionSheetTag = 2000;
-static const NSInteger kMQBotMenuCellSelectedNumberActionSheetTag = 2001;
-static const NSInteger kMQBotMenuCellSelectedEmailActionSheetTag = 2002;
-
-@interface MQBotMenuCell() <MQTTTAttributedLabelDelegate, UIActionSheetDelegate, UIAlertViewDelegate>
+@interface MQBotMenuCell() <MQAttributedLabelDelegate>
 
 @end
 
 @implementation MQBotMenuCell  {
     UIImageView *avatarImageView;
-    MQTTTAttributedLabel *textLabel;
+    MQAttributedLabel *textLabel;
     UIImageView *bubbleImageView;
     UIActivityIndicatorView *sendingIndicator;
     UIImageView *failureImageView;
     NSMutableArray *menuButtons;
     UILabel *replyTipLabel;
     UILabel *menuTipLabel;
+    NSString *messageId;
 }
 
 - (instancetype)initWithStyle:(UITableViewCellStyle)style reuseIdentifier:(NSString *)reuseIdentifier {
@@ -47,25 +44,16 @@ static const NSInteger kMQBotMenuCellSelectedEmailActionSheetTag = 2002;
         [bubbleImageView addGestureRecognizer:longPressBubbleGesture];
         [self.contentView addSubview:bubbleImageView];
         //初始化文字
-//        if([[[UIDevice currentDevice] systemVersion] floatValue] >= 7.0){
-//            textLabel = [[MQTTTAttributedLabel alloc] initWithFrame:CGRectMake(0, 0, 100, 20)];
-//            textLabel.delegate = self;
-//        } else {
-//#pragma clang diagnostic push
-//#pragma clang diagnostic ignored "-Wincompatible-pointer-types"
-//            textLabel = [[UILabel alloc] initWithFrame:CGRectMake(0, 0, 100, 20)];
-//#pragma clang diagnostic pop
-//        }
-        
-        textLabel = [[MQTTTAttributedLabel alloc] initWithFrame:CGRectMake(0, 0, 100, 20)];
-
+        textLabel = [[MQAttributedLabel alloc] initWithFrame:CGRectMake(0, 0, 100, 20)];
+        textLabel.delegate = self;
         textLabel.numberOfLines = 0;
         textLabel.textAlignment = NSTextAlignmentLeft;
         textLabel.userInteractionEnabled = true;
         textLabel.backgroundColor = [UIColor clearColor];
         [bubbleImageView addSubview:textLabel];
         //初始化indicator
-        sendingIndicator = [[UIActivityIndicatorView alloc]initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleGray];
+        sendingIndicator = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleMedium];
+        sendingIndicator.color = [UIColor grayColor];
         sendingIndicator.hidden = YES;
         [self.contentView addSubview:sendingIndicator];
         //初始化出错image
@@ -104,6 +92,7 @@ static const NSInteger kMQBotMenuCellSelectedEmailActionSheetTag = 2002;
         return ;
     }
     MQBotMenuCellModel *cellModel = (MQBotMenuCellModel *)model;
+    messageId = [cellModel getCellMessageId];
     
     //刷新头像
     if (cellModel.avatarImage) {
@@ -130,11 +119,7 @@ static const NSInteger kMQBotMenuCellSelectedEmailActionSheetTag = 2002;
     
     //刷新聊天文字
     textLabel.frame = cellModel.textLabelFrame;
-    if ([textLabel isKindOfClass:[MQTTTAttributedLabel class]]) {
-        textLabel.text = cellModel.cellText;
-    } else {
-        textLabel.attributedText = cellModel.cellText;
-    }
+    textLabel.attributedText = cellModel.cellText;
     
 //    //获取文字中的可选中的元素
 //    if (cellModel.numberRangeDic.count > 0) {
@@ -215,14 +200,14 @@ static const NSInteger kMQBotMenuCellSelectedEmailActionSheetTag = 2002;
     }
 }
 
-#pragma MQTTTAttributedLabelDelegate 点击事件
-- (void)attributedLabel:(MQTTTAttributedLabel *)label
+#pragma mark - MQAttributedLabelDelegate 点击事件
+- (void)attributedLabel:(MQAttributedLabel *)label
 didLongPressLinkWithPhoneNumber:(NSString *)phoneNumber
                 atPoint:(CGPoint)point {
     [self showMenueController];
 }
 
-- (void)attributedLabel:(MQTTTAttributedLabel *)label didSelectLinkWithPhoneNumber:(NSString *)phoneNumber {
+- (void)attributedLabel:(MQAttributedLabel *)label didSelectLinkWithPhoneNumber:(NSString *)phoneNumber {
     NSString *messageContent = [textLabel.text copy];
     __weak typeof(self) weakSelf = self;
     [MQWindowUtil presentActionSheetWithTitle:phoneNumber actionTitles:@[[NSString stringWithFormat:@"%@%@", [MQBundleUtil localizedStringForKey:@"make_call_to"], phoneNumber], [NSString stringWithFormat:@"%@%@", [MQBundleUtil localizedStringForKey:@"send_message_to"], phoneNumber], [MQBundleUtil localizedStringForKey:@"save_text"]] cancelTitle:[MQBundleUtil localizedStringForKey:@"alert_view_cancel"] sourceView:label handler:^(NSInteger index) {
@@ -243,7 +228,10 @@ didLongPressLinkWithPhoneNumber:(NSString *)phoneNumber
     }];
 }
 
-- (void)attributedLabel:(MQTTTAttributedLabel *)label didSelectLinkWithURL:(NSURL *)url {
+- (void)attributedLabel:(MQAttributedLabel *)label didSelectLinkWithURL:(NSURL *)url {
+    if ([[MQChatViewConfig sharedConfig] interceptTextLinkTapWithURL:url messageId:messageId]) {
+        return;
+    }
     NSString *urlString = url.absoluteString;
     NSString *messageContent = [textLabel.text copy];
     __weak typeof(self) weakSelf = self;
@@ -264,7 +252,7 @@ didLongPressLinkWithPhoneNumber:(NSString *)phoneNumber
     }];
 }
 
-- (void)attributedLabel:(MQTTTAttributedLabel *)label didSelectLinkWithTransitInformation:(NSDictionary *)components {
+- (void)attributedLabel:(MQAttributedLabel *)label didSelectLinkWithTransitInformation:(NSDictionary *)components {
     if (!components[@"email"]) {
         return ;
     }
@@ -285,72 +273,6 @@ didLongPressLinkWithPhoneNumber:(NSString *)phoneNumber
             [strongSelf.chatCellDelegate didSelectMessageInCell:strongSelf messageContent:messageContent selectedContent:email];
         }
     }];
-}
-
-#pragma mark - UIActionSheetDelegate
-- (void)actionSheet:(UIActionSheet *)actionSheet clickedButtonAtIndex:(NSInteger)buttonIndex{
-    if (buttonIndex == actionSheet.cancelButtonIndex) {
-        return;
-    }
-    [[NSNotificationCenter defaultCenter] postNotificationName:MQChatViewKeyboardResignFirstResponderNotification object:nil];
-    switch (actionSheet.tag) {
-        case kMQBotMenuCellSelectedNumberActionSheetTag: {
-            switch (buttonIndex) {
-                case 0:
-                    [[UIApplication sharedApplication] openURL:[NSURL URLWithString:[NSString stringWithFormat:@"tel://%@", actionSheet.title]]];
-                    break;
-                case 1:
-                    [[UIApplication sharedApplication] openURL:[NSURL URLWithString:[NSString stringWithFormat:@"sms://%@", actionSheet.title]]];
-                    break;
-                case 2:
-                    [UIPasteboard generalPasteboard].string = actionSheet.title;
-                    break;
-                default:
-                    break;
-            }
-            break;
-        }
-        case kMQBotMenuCellSelectedUrlActionSheetTag: {
-            switch (buttonIndex) {
-                case 0: {
-                    if ([actionSheet.title rangeOfString:@"://"].location == NSNotFound) {
-                        [[UIApplication sharedApplication] openURL:[NSURL URLWithString:[NSString stringWithFormat:@"http://%@", actionSheet.title]]];
-                    } else {
-                        [[UIApplication sharedApplication] openURL:[NSURL URLWithString:actionSheet.title] options:@{} completionHandler:nil];
-                    }
-                    break;
-                }
-                case 1:
-                    [UIPasteboard generalPasteboard].string = actionSheet.title;
-                    break;
-                default:
-                    break;
-            }
-            break;
-        }
-        case kMQBotMenuCellSelectedEmailActionSheetTag: {
-            switch (buttonIndex) {
-                case 0: {
-                    [[UIApplication sharedApplication] openURL:[NSURL URLWithString:[NSString stringWithFormat:@"mailto://%@", actionSheet.title]]];
-                    break;
-                }
-                case 1:
-                    [UIPasteboard generalPasteboard].string = actionSheet.title;
-                    break;
-                default:
-                    break;
-            }
-            break;
-        }
-        default:
-            break;
-    }
-    //通知界面点击了消息
-    if (self.chatCellDelegate) {
-        if ([self.chatCellDelegate respondsToSelector:@selector(didSelectMessageInCell:messageContent:selectedContent:)]) {
-            [self.chatCellDelegate didSelectMessageInCell:self messageContent:self.textLabel.text selectedContent:actionSheet.title];
-        }
-    }
 }
 
 #pragma 长按事件
@@ -381,13 +303,6 @@ didLongPressLinkWithPhoneNumber:(NSString *)phoneNumber
             [strongSelf.chatCellDelegate resendMessageInCell:strongSelf resendData:@{@"text" : text}];
         }
     }];
-}
-
-#pragma UIAlertViewDelegate
--(void)alertView:(UIAlertView *)alertView clickedButtonAtIndex:(NSInteger)buttonIndex {
-    if (buttonIndex == 1) {
-        [self.chatCellDelegate resendMessageInCell:self resendData:@{@"text" : textLabel.text}];
-    }
 }
 
 #pragma 点击 menu 事件

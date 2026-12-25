@@ -1,0 +1,1 @@
+../MQChatViewController/Animation/MQTransitioningAnimation.h

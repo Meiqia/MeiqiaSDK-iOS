@@ -14,7 +14,7 @@
 #import <UIKit/UIKit.h>
 #import "MQChatViewConfig.h"
 #import "MQImageUtil.h"
-#import "MQTTTAttributedLabel.h"
+#import "MQAttributedLabel.h"
 #import "MQChatEmojize.h"
 #import "MQServiceToViewInterface.h"
 #ifndef INCLUDE_MEIQIA_SDK
@@ -153,7 +153,7 @@ static CGFloat const kMQTextCellSensitiveHeight = 25.0;
 @property (nonatomic, readwrite, strong) NSArray *cacheTags;
 
 
-@property (nonatomic, strong) MQTTTAttributedLabel *textLabelForHeightCalculation;
+@property (nonatomic, strong) MQAttributedLabel *textLabelForHeightCalculation;
 
 @property (nonatomic, strong) NSString *messageContent;
 
@@ -166,7 +166,7 @@ static CGFloat const kMQTextCellSensitiveHeight = 25.0;
                                      delegate:(id<MQCellModelDelegate>)delegator
 {
     if (self = [super init]) {
-        self.textLabelForHeightCalculation = [[MQTTTAttributedLabel alloc] initWithFrame:CGRectZero];
+        self.textLabelForHeightCalculation = [[MQAttributedLabel alloc] initWithFrame:CGRectZero];
         self.textLabelForHeightCalculation.numberOfLines = 0;
         self.messageId = message.messageId;
         self.conversionId = message.conversionId;
@@ -196,9 +196,9 @@ static CGFloat const kMQTextCellSensitiveHeight = 25.0;
                                 NSFontAttributeName : [UIFont systemFontOfSize:kMQCellTextFontSize]
                                 }];
         if (message.fromType == MQChatMessageOutgoing) {
-            [contentAttributes setObject:(__bridge id)[MQChatViewConfig sharedConfig].outgoingMsgTextColor.CGColor forKey:(__bridge id)kCTForegroundColorAttributeName];
+            contentAttributes[NSForegroundColorAttributeName] = [MQChatViewConfig sharedConfig].outgoingMsgTextColor;
         } else {
-            [contentAttributes setObject:(__bridge id)[MQChatViewConfig sharedConfig].incomingMsgTextColor.CGColor forKey:(__bridge id)kCTForegroundColorAttributeName];
+            contentAttributes[NSForegroundColorAttributeName] = [MQChatViewConfig sharedConfig].incomingMsgTextColor;
         }
         self.cellTextAttributes = [[NSDictionary alloc] initWithDictionary:contentAttributes];
         self.cellText = [[NSAttributedString alloc] initWithString:[MQServiceToViewInterface convertToUnicodeWithEmojiAlias:message.content] attributes:self.cellTextAttributes];
@@ -307,7 +307,7 @@ static CGFloat const kMQTextCellSensitiveHeight = 25.0;
     if ([MQChatViewConfig sharedConfig].incomingBubbleColor) {
         bubbleImage = [MQImageUtil convertImageColorWithImage:bubbleImage toColor:[MQChatViewConfig sharedConfig].incomingBubbleColor];
     }
-    if (self.cellFromType == MQChatMessageOutgoing) {
+    if (self.cellFromType == MQChatCellOutgoing) {
         //发送出去的消息
         bubbleImage = [MQChatViewConfig sharedConfig].outgoingBubbleImage;
         if ([MQChatViewConfig sharedConfig].outgoingBubbleColor) {

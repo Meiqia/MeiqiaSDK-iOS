@@ -46,8 +46,6 @@ static NSString * const kMessageFormMessageKey = @"message";
     
     CGSize viewSize;
     
-    UIStatusBarStyle currentStatusBarStyle;//当前statusBar样式
-    
     NSMutableArray *messageFormInputViewArray;
     NSMutableArray *messageFormInputModelArray;
     
@@ -64,10 +62,8 @@ static NSString * const kMessageFormMessageKey = @"message";
 
 - (void)viewDidLoad {
     [super viewDidLoad];
-    self.automaticallyAdjustsScrollViewInsets = true;
     self.view.backgroundColor = messageFormConfig.messageFormViewStyle.backgroundColor;
     
-    currentStatusBarStyle = [UIApplication sharedApplication].statusBarStyle;
     viewSize = [UIScreen mainScreen].bounds.size;
     
     [self setNavBar];
@@ -404,7 +400,8 @@ static NSString * const kMessageFormMessageKey = @"message";
         translucentView.backgroundColor = [UIColor blackColor];
         translucentView.alpha = 0.5;
         
-        activityIndicatorView = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleWhiteLarge];
+        activityIndicatorView = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleLarge];
+        activityIndicatorView.color = [UIColor whiteColor];
         [activityIndicatorView setCenter:CGPointMake(viewSize.width / 2.0, viewSize.height / 2.0)];
         [translucentView addSubview:activityIndicatorView];
         [self.view addSubview:translucentView];

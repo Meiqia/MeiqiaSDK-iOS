@@ -1,0 +1,1 @@
+../MQChatViewController/Categories/UIImage+MQGenerate.h

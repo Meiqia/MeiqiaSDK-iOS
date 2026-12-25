@@ -115,7 +115,10 @@ static CGFloat const kMQTagItemHorizontalSpacing = 5.0;
         btn.layer.borderWidth = 0.5;
         btn.layer.borderColor = [[UIColor grayColor] CGColor];
     }
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
     btn.contentEdgeInsets = UIEdgeInsetsMake(kMQTagItemTopEdgeInsets, kMQTagItemLeftEdgeInsets, kMQTagItemBottomEdgeInsets, kMQTagItemRightEdgeInsets);
+#pragma clang diagnostic pop
     [btn sizeToFit];
     btn.bounds = CGRectMake(btn.bounds.origin.x, btn.bounds.origin.y, btn.bounds.size.width > maxWidth ? maxWidth : btn.bounds.size.width, btn.bounds.size.height);
     return btn;

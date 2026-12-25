@@ -73,6 +73,8 @@ static NSMutableDictionary *_groupRadioDic = nil;
     [self setImage:[MQAssetUtil imageFromBundleWithName:@"radio_selected"] forState:UIControlStateSelected];
 }
 
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-implementations"
 - (CGRect)imageRectForContentRect:(CGRect)contentRect {
     return CGRectMake(10, (CGRectGetHeight(contentRect) - Q_CHECK_ICON_WH)/2.0, Q_CHECK_ICON_WH, Q_CHECK_ICON_WH);
 }
@@ -82,5 +84,6 @@ static NSMutableDictionary *_groupRadioDic = nil;
                       CGRectGetWidth(contentRect) - Q_CHECK_ICON_WH - Q_ICON_TITLE_MARGIN,
                       CGRectGetHeight(contentRect));
 }
+#pragma clang diagnostic pop
 
 @end

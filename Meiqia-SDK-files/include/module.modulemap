@@ -1,0 +1,12 @@
+module MQChatViewController {
+    header "MQChatViewManager.h"
+    header "MQChatViewController.h"
+    header "MQMessageFormViewManager.h"
+    header "MQNotificationManager.h"
+    header "MQServiceToViewInterface.h"
+    header "MQBundleUtil.h"
+    header "MQAssetUtil.h"
+    header "MQProductCardMessage.h"
+    header "MQPhotoCardMessage.h"
+    export *
+}

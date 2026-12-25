@@ -118,21 +118,23 @@ static __weak UIWindow *MQPreferredWindow;
 
 + (NSArray<UIWindow *> *)candidateWindows {
     NSMutableArray<UIWindow *> *windows = [NSMutableArray array];
-    if (@available(iOS 13.0, *)) {
-        for (UIScene *scene in [UIApplication sharedApplication].connectedScenes) {
-            if (![scene isKindOfClass:[UIWindowScene class]]) {
-                continue;
-            }
-            UIWindowScene *windowScene = (UIWindowScene *)scene;
-            if (windowScene.activationState != UISceneActivationStateForegroundActive) {
-                continue;
-            }
-            [windows addObjectsFromArray:windowScene.windows];
+    for (UIScene *scene in [UIApplication sharedApplication].connectedScenes) {
+        if (![scene isKindOfClass:[UIWindowScene class]]) {
+            continue;
         }
+        UIWindowScene *windowScene = (UIWindowScene *)scene;
+        if (windowScene.activationState != UISceneActivationStateForegroundActive) {
+            continue;
+        }
+        [windows addObjectsFromArray:windowScene.windows];
     }
 
     if (windows.count == 0) {
-        [windows addObjectsFromArray:[UIApplication sharedApplication].windows];
+        for (UIScene *scene in [UIApplication sharedApplication].connectedScenes) {
+            if ([scene isKindOfClass:[UIWindowScene class]]) {
+                [windows addObjectsFromArray:((UIWindowScene *)scene).windows];
+            }
+        }
     }
 
     return windows;
@@ -190,11 +192,8 @@ static __weak UIWindow *MQPreferredWindow;
 }
 
 + (CGRect)statusBarFrame {
-    if (@available(iOS 13.0, *)) {
-        UIStatusBarManager *statusBarManager = [self currentWindow].windowScene.statusBarManager;
-        return statusBarManager.statusBarFrame;
-    }
-    return [UIApplication sharedApplication].statusBarFrame;
+    UIStatusBarManager *statusBarManager = [self currentWindow].windowScene.statusBarManager;
+    return statusBarManager ? statusBarManager.statusBarFrame : CGRectZero;
 }
 
 @end

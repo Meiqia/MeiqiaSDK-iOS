@@ -1,0 +1,1 @@
+../MQChatViewController/Categories/NSArray+MQFunctional.h

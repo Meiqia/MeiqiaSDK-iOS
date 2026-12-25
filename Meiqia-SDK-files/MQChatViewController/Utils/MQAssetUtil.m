@@ -28,12 +28,12 @@
 
 + (NSString*)resourceWithName:(NSString*)fileName
 {
-//        return [NSString stringWithFormat:@"MQChatViewAsset.bundle/%@",fileName];
-    //查看 bundle 是否存在
-    NSBundle *meiQiaBundle = [NSBundle bundleForClass:[MQChatViewController class]];
-    NSString * fileRootPath = [[meiQiaBundle bundlePath] stringByAppendingString:@"/MQChatViewAsset.bundle"];
-    NSString * filePath = [fileRootPath stringByAppendingString:[NSString stringWithFormat:@"/%@", fileName]];
-    return filePath;
+    NSString *fileRootPath = [[MQBundleUtil assetBundle] bundlePath];
+    if (fileRootPath.length == 0) {
+        NSBundle *meiQiaBundle = [NSBundle bundleForClass:[MQChatViewController class]];
+        fileRootPath = [[meiQiaBundle bundlePath] stringByAppendingPathComponent:@"MQChatViewAsset.bundle"];
+    }
+    return [fileRootPath stringByAppendingPathComponent:fileName];
 }
 
 + (UIImage *)incomingDefaultAvatarImage

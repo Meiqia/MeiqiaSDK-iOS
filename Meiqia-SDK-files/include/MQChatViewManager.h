@@ -1,0 +1,1 @@
+../MQChatViewController/Config/MQChatViewManager.h

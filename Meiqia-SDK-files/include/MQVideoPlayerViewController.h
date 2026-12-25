@@ -1,0 +1,1 @@
+../MQChatViewController/Views/MQVideoPlayer/MQVideoPlayerViewController.h

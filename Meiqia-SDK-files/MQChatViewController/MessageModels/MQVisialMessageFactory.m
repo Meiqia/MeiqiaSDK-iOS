@@ -137,7 +137,9 @@
             MQPhotoCardMessage *photoCard = [[MQPhotoCardMessage alloc] initWithImagePath:contentDic[@"body"][@"pic_url"] andUrlPath:contentDic[@"body"][@"target_url"]];
             baseMessage = photoCard;
         } else if ([contentDic[@"type"] isEqualToString:@"product_card"]) {
-            MQProductCardMessage *productCard = [[MQProductCardMessage alloc] initWithPictureUrl:contentDic[@"body"][@"pic_url"] title:contentDic[@"body"][@"title"] description:contentDic[@"body"][@"description"] productUrl:contentDic[@"body"][@"product_url"]  andSalesCount:[contentDic[@"body"][@"sales_count"] longValue]];
+            NSDictionary *bodyDic = [contentDic[@"body"] isKindOfClass:[NSDictionary class]] ? contentDic[@"body"] : @{};
+            MQProductCardMessage *productCard = [[MQProductCardMessage alloc] initWithPictureUrl:bodyDic[@"pic_url"] title:bodyDic[@"title"] description:bodyDic[@"description"] productUrl:bodyDic[@"product_url"] andSalesCount:[bodyDic[@"sales_count"] longValue]];
+            productCard.rawCardData = bodyDic;
             baseMessage = productCard;
         } else if ([contentDic[@"type"] isEqualToString:@"mini_program_card"]) {
 

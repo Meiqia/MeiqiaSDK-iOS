@@ -27,4 +27,9 @@
  */
 - (void)hideBottomLine;
 
+/**
+ *  设置选中态与主题色
+ */
+- (void)setOptionSelected:(BOOL)optionSelected accentColor:(UIColor *)accentColor;
+
 @end

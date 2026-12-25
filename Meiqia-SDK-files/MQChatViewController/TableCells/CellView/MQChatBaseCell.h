@@ -10,6 +10,7 @@
 #import "MQNamespacedDependencies.h"
 
 @protocol MQCellModelProtocol;
+@class MQProductCardMessage;
 
 /**
  * 所有的集成的cell需要满足的协议
@@ -107,6 +108,13 @@
  *  @param productUrl 商品链接
  */
 - (void)didTapProductCard:(NSString *)productUrl;
+
+@optional
+/**
+ *  点击了商品卡片（回传完整商品卡片消息对象）
+ *  @param productCard 商品卡片消息模型
+ */
+- (void)didTapProductCardMessage:(MQProductCardMessage *)productCard;
 
 @end
 
